@@ -63,7 +63,7 @@
     "serve:client": "cd ./client && pnpm run serve",
     "serve:client-ci": "cd ./client && pnpm run serve-ci",
     "start": "node demo/server.cjs",
-    "test": "node --test demo/server.test.cjs",
+    "test": "node --test demo/server.test.cjs demo/app.test.cjs",
     "test-client": "turbo -F=@freecodecamp/client test",
     "test-api": "turbo -F=@freecodecamp/api test",
     "test-curriculum-content": "turbo -F=@freecodecamp/curriculum test-content",
@@ -72,7 +72,7 @@
     "playwright:watch": "pnpm -F e2e run playwright:watch",
     "start:full": "turbo run setup && npm-run-all -p develop:api serve:client",
     "demo": "node demo/server.cjs",
-    "test:demo": "node --test demo/server.test.cjs",
+    "test:demo": "node --test demo/server.test.cjs demo/app.test.cjs",
     "build:full": "turbo build",
     "test:full": "turbo test"
   },
