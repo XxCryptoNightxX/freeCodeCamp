@@ -2,10 +2,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { lessons } = require('./curriculum.js');
+const { lessons, missions, remixCode } = require('./curriculum.js');
 const { empty, validateState, suspiciousText } = require('./app.js');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-for (const lesson of lessons) {
+for (const lesson of lessons.concat(missions)) {
   test('worked solution passes every check: ' + lesson.id, async () => {
     let values;
     const expressions = lesson.checks.map(check => 'await (' + check.expression + ')').join(',');
@@ -18,6 +18,28 @@ for (const lesson of lessons) {
     assert.deepEqual(values, lesson.checks.map(check => check.expected));
   });
 }
+test('quick remixes produce the intended mission solutions', async () => {
+  const values = ['Alex', '3', '5', 'work', 'Number(price) + 3', 'await loadIdea()'];
+  for (let i = 0; i < missions.length; i++) {
+    const mission = missions[i];
+    const expressions = mission.checks.map(check => 'await (' + check.expression + ')').join(',');
+    const results = await new AsyncFunction('console', remixCode(mission, values[i]) + '\n;return [' + expressions + '];')({log() {}});
+    assert.deepEqual(results, mission.checks.map(check => check.expected));
+  }
+});
+test('remix fields cannot turn input into executable code', async () => {
+  const payload = '\"; throw new Error("injected"); //';
+  // The UI also warns on script-like names. Quoting is the enforcement boundary.
+  const source = remixCode(missions[0], payload.slice(0, 24));
+  assert.equal(await new AsyncFunction('console', source + '\nreturn name;')({log() {}}), payload.slice(0, 24));
+  assert.throws(() => remixCode(missions[1], '3; throw Error()'));
+  assert.throws(() => remixCode(missions[4], 'fetch("https://example.com")'));
+  assert.throws(() => remixCode(missions[5], 'await fetch("https://example.com")'));
+});
+test('mission wins and older lesson progress coexist in exports', () => {
+  const state = empty(); state.completed = ['strings', 'remix-hello']; state.active = 'remix-cart'; state.drafts['remix-hello'] = missions[0].solution;
+  assert.deepEqual(validateState(JSON.parse(JSON.stringify(state))), state);
+});
 test('progress export round trips and drafts remain inert strings', () => {
   const state = empty(); state.completed = ['strings']; state.drafts.strings = '<script>throw Error("must stay text")</script>';
   assert.deepEqual(validateState(JSON.parse(JSON.stringify(state))), state);

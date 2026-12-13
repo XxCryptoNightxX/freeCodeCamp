@@ -43,6 +43,109 @@
   add('modules', 7, 'Give your code a home', 'ES modules export values explicitly. import reads those exports into another module. This exercise loads only your local module text.', 'Export a named double(n) function and a default string "JavaScript studio". Write module code directly here.', 'export function double(n) {\n  return n;\n}\nexport default "Studio";', 'export function double(n) {\n  return n * 2;\n}\nexport default "JavaScript studio";', [['Named export', 'module.double(4)', 8], ['Another input', 'module.double(-2)', -4], ['Default export', 'module.default', 'JavaScript studio']], 'Keep export before the function, and use export default for the string.');
   lessons.at(-1).mode = 'module';
   add('capstone', 7, 'Build a tiny task tracker', 'Combine immutable updates, arrays, and functions into a useful little model. Test both normal and missing IDs.', 'Write addTask(tasks, id, title), toggleTask(tasks, id), and completedTitles(tasks). Return new arrays without mutating existing tasks. New tasks start with done: false.', 'function addTask(tasks, id, title) { return tasks; }\nfunction toggleTask(tasks, id) { return tasks; }\nfunction completedTitles(tasks) { return []; }', 'function addTask(tasks, id, title) {\n  return [...tasks, { id, title, done: false }];\n}\nfunction toggleTask(tasks, id) {\n  return tasks.map(task => task.id === id ? { ...task, done: !task.done } : task);\n}\nfunction completedTitles(tasks) {\n  return tasks.filter(task => task.done).map(task => task.title);\n}', [['Add a task', 'addTask([], 1, "Practice")', [{id: 1, title: 'Practice', done: false}]], ['Toggle the matching task', 'toggleTask([{id: 1, title: "Practice", done: false}], 1)[0].done', true], ['Select completed titles', 'completedTitles([{id: 1, title: "Read", done: true}, {id: 2, title: "Build", done: false}])', ['Read']], ['Keep original tasks unchanged', '(() => { const tasks = [{id: 1, title: "Read", done: false}]; toggleTask(tasks, 1); addTask(tasks, 2, "Build"); return [tasks.length, tasks[0].done]; })()', [1, false]], ['Leave unmatched tasks intact', 'toggleTask([{id: 3, title: "Keep", done: true}], 99)', [{id: 3, title: 'Keep', done: true}]]], 'Use spread for addTask, map for toggleTask, and filter followed by map for completedTitles.');
-  root.StudioCurriculum = { units, lessons };
-  if (typeof module !== 'undefined') module.exports = { units, lessons };
+  const missions = [
+    {
+      id: 'remix-hello', title: 'Make it say your name', icon: '👋', badge: 'Made it personal', minutes: '2 MIN',
+      prompt: '“Make me a welcome screen.”',
+      concept: 'The AI made the screen. You get to make it yours. A variable is just a named box holding a value; a string is a piece of text.',
+      task: 'First, play the original. Then swap friend for your own name and play your remix. Watch the welcome card change.',
+      starter: 'const name = "friend";\nconst message = "Hey, " + name + " 👋";\nconsole.log(message);',
+      solution: 'const name = "Alex";\nconst message = "Hey, " + name + " 👋";\nconsole.log(message);',
+      checks: [{ label: 'Make the welcome card yours', expression: 'name.trim().length > 0 && name !== "friend" && message === "Hey, " + name + " 👋"', expected: true }],
+      previewExpression: 'message',
+      hints: ['Change friend inside the quotes to your own name. The quick control can do this for you.', 'The + signs join the three pieces of text. The name changes; the surrounding message stays the same.'],
+      lines: ['Store a name in a box labelled name. const means this box will not be reassigned in this run.', 'Join the greeting, the name, and the wave into one message.', 'Print the message so we can see what happened.'],
+      prediction: ['Before you play: what will the original card say?', ['Hey, friend 👋', 'Hey, name 👋', 'Just 👋'], 0, 'name is a label; JavaScript uses the value inside it: friend.'],
+      remix: { kind: 'text', variable: 'name', label: 'Who are we welcoming?', initial: 'friend' }, preview: 'greeting',
+      takeaway: 'You just changed a feature without asking AI to rebuild it. Next time you see const, look for the value you can change.'
+    },
+    {
+      id: 'remix-cart', title: 'Give your cart a brain', icon: '🎟️', badge: 'Did the math', minutes: '2 MIN',
+      prompt: '“Add a total to my ticket checkout.”',
+      concept: 'A checkout total is a little calculation, not magic. Change one input and the same rule gives you a new answer.',
+      task: 'Tickets cost $12, plus a $3 booking fee for the whole order. Move the ticket slider to 3, then play your remix.',
+      starter: 'const quantity = 1;\nconst price = 12;\nconst fee = 3;\nconst total = quantity * price + fee;\nconsole.log(total);',
+      solution: 'const quantity = 3;\nconst price = 12;\nconst fee = 3;\nconst total = quantity * price + fee;\nconsole.log(total);',
+      checks: [{ label: 'Three tickets plus one booking fee', expression: 'total', expected: 39 }, { label: 'The quantity is three', expression: 'quantity', expected: 3 }],
+      hints: ['Move the slider to 3, or change const quantity = 1 to const quantity = 3.', '* multiplies. Multiplication happens before addition, so the booking fee is added once.'],
+      lines: ['How many tickets are in this order? Start with one.', 'The cost of each ticket is twelve.', 'One booking fee for the whole order.', 'Multiply tickets by price, then add the fee once.', 'Print the result.'],
+      prediction: ['One ticket. A $3 fee. What total will you see?', ['$15', '$123', '$36'], 0, 'These values are numbers, so JavaScript multiplies and adds them.'],
+      remix: { kind: 'range', variable: 'quantity', label: 'Tickets in your cart', initial: 1, min: 1, max: 5 }, preview: 'receipt',
+      takeaway: 'You now know where a calculated price comes from. A useful AI follow-up: “Show me the inputs and the rule that makes this total.”'
+    },
+    {
+      id: 'remix-gate', title: 'Unlock the secret room', icon: '🔑', badge: 'Found the rule', minutes: '2 MIN',
+      prompt: '“Unlock a bonus when someone earns five points.”',
+      concept: 'A condition asks a yes-or-no question. Your app uses the answer to decide what happens next.',
+      task: 'Play with the points. Find the smallest number that opens the room, then play it. The rule is five or more.',
+      starter: 'const points = 2;\nconst unlocked = points >= 5;\nconsole.log(unlocked);',
+      solution: 'const points = 5;\nconst unlocked = points >= 5;\nconsole.log(unlocked);',
+      checks: [{ label: 'The secret room is open', expression: 'unlocked', expected: true }, { label: 'Find the smallest winning score', expression: 'points', expected: 5 }],
+      hints: ['Try 4, then 5. What changed?', '>= means greater than or equal to. Five itself counts.'],
+      lines: ['Store the player’s score.', 'Ask whether the score is at least five. The answer is true or false.', 'Print that yes-or-no answer.'],
+      prediction: ['With two points, is the room unlocked?', ['Not yet', 'Yes!'], 0, 'Two is less than five, so the condition is false.'],
+      remix: { kind: 'range', variable: 'points', label: 'Your points', initial: 2, min: 0, max: 8 }, preview: 'gate',
+      takeaway: 'Every “only if” feature has a rule like this. You can now ask AI: “What condition controls this button, and what happens at the boundary?”'
+    },
+    {
+      id: 'remix-filter', title: 'Tame a messy feed', icon: '🪄', badge: 'Curated the feed', minutes: '3 MIN',
+      prompt: '“Let me show just my work ideas.”',
+      concept: 'A filter walks through a list and keeps the items that match a rule. The original list stays intact.',
+      task: 'Play the original feed, then choose Work and play again. Your mini app should keep the two work ideas.',
+      starter: 'const category = "all";\nconst ideas = [\n  { title: "Launch a tiny app", tag: "work" },\n  { title: "Plan a pizza night", tag: "fun" },\n  { title: "Fix the signup flow", tag: "work" }\n];\nconst visible = ideas\n  .filter(idea => category === "all" || idea.tag === category)\n  .map(idea => idea.title);\nconsole.log(visible);',
+      solution: 'const category = "work";\nconst ideas = [\n  { title: "Launch a tiny app", tag: "work" },\n  { title: "Plan a pizza night", tag: "fun" },\n  { title: "Fix the signup flow", tag: "work" }\n];\nconst visible = ideas\n  .filter(idea => category === "all" || idea.tag === category)\n  .map(idea => idea.title);\nconsole.log(visible);',
+      checks: [{ label: 'Keep just the work ideas', expression: 'visible', expected: ['Launch a tiny app', 'Fix the signup flow'] }],
+      hints: ['Choose Work in the quick controls, or change category from "all" to "work".', 'filter chooses the items. map pulls out just their titles. These two jobs often travel together.'],
+      lines: ['Which category does the user want?', 'Start a list of ideas.', 'An idea is an object: a title and a tag.', 'This idea belongs to the fun category.', 'Another work idea.', 'Close the list.', 'Build a new list for the screen.', 'Keep everything when the category is all; otherwise keep matching tags.', 'Turn each matching object into its title.', 'Print the titles.'],
+      prediction: ['With the category set to all, how many ideas will appear?', ['All three', 'Only the two work ideas', 'None'], 0, 'The rule explicitly keeps every idea when category is "all".'],
+      remix: { kind: 'choices', variable: 'category', label: 'What belongs in your feed?', initial: 'all', options: [['all', 'Everything'], ['work', 'Work'], ['fun', 'Fun']] }, preview: 'feed',
+      takeaway: 'You just controlled what a screen shows. When AI writes filter or map, ask which items survive and what each item becomes.'
+    },
+    {
+      id: 'remix-bug', title: 'Catch a sneaky AI bug', icon: '🕵️', badge: 'Caught the bug', minutes: '3 MIN',
+      prompt: '“Add $3 shipping to a $12 product.”',
+      concept: 'AI code can look reasonable and still be wrong. "12" is text; 12 is a number. With text, + can join things instead of adding them.',
+      task: 'Play the suspicious code. Then pick the fix that turns the price into a number before adding shipping. You want $15, not $123.',
+      starter: 'const price = "12";\nconst total = price + 3;\nconsole.log(total);',
+      solution: 'const price = "12";\nconst total = Number(price) + 3;\nconsole.log(total);',
+      checks: [{ label: 'The checkout shows fifteen', expression: 'total', expected: 15 }, { label: 'The result is a number', expression: 'typeof total', expected: 'number' }],
+      hints: ['The quote marks are the clue. Convert the text price with Number(price).', 'Number(price) + 3 converts first, then adds. Number(price + 3) joins first and converts the wrong value.'],
+      lines: ['The quotes make this a string: text that happens to contain digits.', 'This is the suspicious line. Text + a number can become joined text.', 'Print what the app would use as its total.'],
+      prediction: ['What does this slightly dodgy checkout produce?', ['$15', '$123', 'An error'], 1, '"12" + 3 joins the characters into "123". Nothing crashes, which makes this bug easy to miss.'],
+      remix: { kind: 'fix', label: 'Which fix would you ship?', options: [['price + 3', 'Leave it as it is'], ['Number(price) + 3', 'Convert, then add'], ['Number(price + 3)', 'Join, then convert']] }, preview: 'receipt',
+      takeaway: 'That was debugging. You checked the result instead of trusting code that looked plausible. Ask AI: “Are these values strings or numbers?”'
+    },
+    {
+      id: 'remix-async', title: 'Stop serving “almost ready”', icon: '🍕', badge: 'Got the timing', minutes: '3 MIN',
+      prompt: '“Load an idea, then put it on the screen.”',
+      concept: 'An async function gives you a promise: an answer that may arrive later. await gets the answer before the next line uses it. This mission uses local pretend data.',
+      task: 'Play the original. It has a promise instead of a useful label. Add await with the quick fix, then play it again.',
+      starter: 'async function loadIdea() {\n  return "Ready to build ✨";\n}\nconst label = loadIdea();\nconsole.log(label);',
+      solution: 'async function loadIdea() {\n  return "Ready to build ✨";\n}\nconst label = await loadIdea();\nconsole.log(label);',
+      checks: [{ label: 'Show the answer, not the promise', expression: 'typeof label === "string" ? label : "Still holding a promise…"', expected: 'Ready to build ✨' }],
+      hints: ['Choose Wait for the answer, or add await just before loadIdea() on the label line.', 'An async function always returns a promise, even when its body returns a simple string.'],
+      lines: ['Define a function that returns its answer through a promise.', 'This is the answer we eventually want.', 'Finish the function.', 'Without await, label holds the promise. With await, it holds the answer.', 'Print the label.'],
+      prediction: ['Does label already contain the text we want?', ['Yes, it is the finished text', 'Not yet: it holds a promise'], 1, 'Calling an async function gives you a promise. await unwraps the answer for this part of the program.'],
+      remix: { kind: 'await', label: 'What should the app use?', options: [['loadIdea()', 'Take the promise'], ['await loadIdea()', 'Wait for the answer']] }, preview: 'greeting',
+      takeaway: 'You just spotted a timing problem. When AI gives you async code, ask: “Which lines need the answer before they can continue?”'
+    }
+  ];
+  function remixCode(mission, value) {
+    const remix = mission.remix;
+    if (remix.kind === 'text') {
+      if (typeof value !== 'string' || value.length > 24) throw new Error('Use a name of 24 characters or fewer.');
+      return mission.starter.replace(/^const name = .*;$/m, 'const name = ' + JSON.stringify(value) + ';');
+    }
+    if (remix.kind === 'range') {
+      const number = Number(value);
+      if (!Number.isInteger(number) || number < remix.min || number > remix.max) throw new Error('Choose a number on the slider.');
+      return mission.starter.replace(new RegExp('^const ' + remix.variable + ' = .*;$', 'm'), 'const ' + remix.variable + ' = ' + number + ';');
+    }
+    if (!remix.options.some(option => option[0] === value)) throw new Error('Choose one of the available remixes.');
+    if (remix.kind === 'choices') return mission.starter.replace(/^const category = .*;$/m, 'const category = ' + JSON.stringify(value) + ';');
+    if (remix.kind === 'fix') return mission.starter.replace(/^const total = .*;$/m, 'const total = ' + value + ';');
+    return mission.starter.replace(/^const label = .*;$/m, 'const label = ' + value + ';');
+  }
+  root.StudioCurriculum = { units, lessons, missions, remixCode };
+  if (typeof module !== 'undefined') module.exports = { units, lessons, missions, remixCode };
 })(typeof window === 'undefined' ? globalThis : window);

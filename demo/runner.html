@@ -16,7 +16,7 @@
       catch { return '[Value cannot be displayed]'; }
     };
     self.onmessage = async event => {
-      const { id, code, checks, mode } = event.data;
+      const { id, code, checks, mode, preview } = event.data;
       const logs = [];
       const console = Object.fromEntries(['log', 'info', 'warn', 'error', 'debug', 'table'].map(level => [level, (...args) => {
         if (logs.length < 30) logs.push(args.slice(0, 6).map(stringify).join(' ').slice(0, 1000));
@@ -25,7 +25,7 @@
       let moduleUrl;
       try {
         let values;
-        const expressions = checks.map(check => 'await (' + check.expression + ')').join(',');
+        const expressions = checks.map(check => check.expression).concat(typeof preview === 'string' ? [preview] : []).map(expression => 'await (' + expression + ')').join(',');
         if (mode === 'module') {
           moduleUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
           const module = await import(moduleUrl);
@@ -33,9 +33,10 @@
         } else {
           values = await new AsyncFunction('console', '"use strict";\n' + code + '\n;return [' + expressions + '];')(console);
         }
-        if (!Array.isArray(values) || values.length !== checks.length) throw new Error('Keep the exercise code at the top level; return values from your functions.');
+        if (!Array.isArray(values) || values.length !== checks.length + (typeof preview === 'string' ? 1 : 0)) throw new Error('Keep the exercise code at the top level; return values from your functions.');
+        const previewValue = typeof preview === 'string' ? stringify(values.pop()) : null;
         const results = checks.map((check, i) => ({ label: check.label, passed: JSON.stringify(values[i]) === JSON.stringify(check.expected), actual: stringify(values[i]), expected: stringify(check.expected) }));
-        self.postMessage({ id, results, logs });
+        self.postMessage({ id, results, logs, preview: previewValue });
       } catch (error) { self.postMessage({ id, error: String(error && error.message || error).slice(0, 600), logs }); }
       finally { if (moduleUrl) URL.revokeObjectURL(moduleUrl); }
     };
@@ -57,9 +58,9 @@
       if (!event.data || event.data.id !== active) return;
       const result = event.data;
       stop();
-      tell({ type: 'result', id: data.id, error: typeof result.error === 'string' ? result.error.slice(0, 600) : null, logs: Array.isArray(result.logs) ? result.logs.slice(0, 30).map(line => String(line).slice(0, 1000)) : [], results: Array.isArray(result.results) ? result.results.slice(0, 10).map(item => ({ label: String(item.label).slice(0, 100), passed: item.passed === true, actual: String(item.actual).slice(0, 800), expected: String(item.expected).slice(0, 800) })) : [] });
+      tell({ type: 'result', id: data.id, error: typeof result.error === 'string' ? result.error.slice(0, 600) : null, preview: typeof result.preview === 'string' ? result.preview.slice(0, 800) : null, logs: Array.isArray(result.logs) ? result.logs.slice(0, 30).map(line => String(line).slice(0, 1000)) : [], results: Array.isArray(result.results) ? result.results.slice(0, 10).map(item => ({ label: String(item.label).slice(0, 100), passed: item.passed === true, actual: String(item.actual).slice(0, 800), expected: String(item.expected).slice(0, 800) })) : [] });
     };
-    worker.postMessage({ id: data.id, code: data.code, checks: data.checks, mode: data.mode });
+    worker.postMessage({ id: data.id, code: data.code, checks: data.checks, preview: typeof data.preview === 'string' ? data.preview.slice(0, 1000) : null, mode: data.mode });
   });
   tell({ type: 'ready' });
 })();
