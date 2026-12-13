@@ -1,3 +1,11 @@
+## Run the local learning demo
+
+Run `node demo/server.cjs` or `npm start`, then open the printed local URL. No installation, account, database, authentication provider, payment service or mail server is needed. The demo includes three sample JavaScript lessons, answer feedback, and progress saved in your browser. It does not run submitted code, issue certifications or connect to the full curriculum.
+
+Use `npm run test:demo` to check the local server. The server binds only to `127.0.0.1`; set `PORT=0` for an available port (PowerShell: `$env:PORT=0`). The standalone demo uses Node.js built-in modules and runs on Node.js 22.16 or newer.
+
+The full upstream application below remains separate. It requires Node.js 26, pnpm and its documented services. Its original startup command is available as `npm run start:full`; that path has not been validated end to end in this fork. The portfolio publishes the same three static demo assets without a backend.
+
 [![freeCodeCamp Social Banner](https://cdn.freecodecamp.org/platform/universal/fcc_banner_new.png)](https://www.freecodecamp.org/)
 
 [![first-timers-only Friendly](https://img.shields.io/badge/first--timers--only-friendly-blue.svg)](https://www.firsttimersonly.com/)
