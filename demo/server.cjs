@@ -7,9 +7,12 @@ const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
-  ['/style.css', ['style.css', 'text/css; charset=utf-8']]
+  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
+  ['/curriculum.js', ['curriculum.js', 'text/javascript; charset=utf-8']],
+  ['/runner.html', ['runner.html', 'text/html; charset=utf-8']]
 ]);
-const pagePolicy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const pagePolicy = "default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const runnerPolicy = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 function createDemoServer() {
   return http.createServer(async (req, res) => {
@@ -33,7 +36,7 @@ function createDemoServer() {
       res.writeHead(200, {
         'Content-Type': asset[1],
         'Content-Length': data.length,
-        'Content-Security-Policy': pagePolicy,
+        'Content-Security-Policy': pathname === '/runner.html' ? runnerPolicy : pagePolicy,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'Cross-Origin-Resource-Policy': 'same-origin',

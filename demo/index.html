@@ -1,31 +1,42 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>freeCodeCamp · Learning demo</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>JavaScript Studio · Learning demo</title>
+<link rel="stylesheet" href="style.css?v=studio-1">
+<script src="curriculum.js?v=studio-1" defer></script>
+<script src="app.js?v=studio-1" defer></script>
 </head>
 <body>
-  <header><a href="../">All demos</a><strong>freeCodeCamp <span>learning demo</span></strong><span class="local">Local progress · no account needed</span></header>
-  <div class="layout">
-    <aside>
-      <p class="eyebrow">YOUR LEARNING PATH</p><h1>JavaScript essentials</h1><p class="intro">Three small lessons. A little progress every time.</p>
-      <label for="progress">Course progress <strong id="progress-label">0 of 3</strong></label><progress id="progress" value="0" max="3"></progress>
-      <nav id="lessons" aria-label="Sample lessons"></nav>
-      <p class="demo-note">This sample course runs entirely in your browser. It does not sign in, issue certifications or connect to the full curriculum.</p>
-      <button id="reset" class="secondary" type="button">Reset local progress</button>
-    </aside>
-    <main>
-      <p class="eyebrow" id="lesson-number"></p><h2 id="title"></h2><p id="description"></p>
-      <section class="code-card" aria-label="Code example"><div class="code-caption">JavaScript</div><pre><code id="code"></code></pre></section>
-      <form id="exercise"><fieldset><legend id="question"></legend><div id="answers"></div></fieldset><button type="submit">Check answer</button></form>
-      <p id="feedback" role="status"></p>
-      <div class="lesson-actions"><button id="previous" class="secondary" type="button">Previous lesson</button><button id="next" type="button">Next lesson</button></div>
-      <p id="storage-status" role="status"></p>
-    </main>
-  </div>
-</body>
-</html>
+<a class="skip" href="#workspace">Skip to workspace</a>
+<header><a class="brand" href="../"><span class="brand-icon" aria-hidden="true">{ }</span><span>JavaScript <strong>studio</strong><small>A FREECODECAMP FORK · LOCAL LEARNING DEMO</small></span></a><span class="local"><i></i> Your progress. Your device.</span><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar">Learning path</button></header>
+<div class="shell">
+<aside id="sidebar">
+<div class="sidebar-top"><p class="eyebrow">A LITTLE PRACTICE. A LOT OF POSSIBILITY.</p><h1>Make something<br>click.</h1><p>From your first variable to your next big idea.</p><label for="progress">Your learning path <strong id="progress-label"></strong></label><progress id="progress" max="1" value="0"></progress></div>
+<div class="view-switch" aria-label="Workspace"><button id="dashboard-button" type="button">Overview</button><button id="playground-button" type="button">Playground ↗</button></div>
+<label class="search-label" for="search">Find a topic<input id="search" type="search" placeholder="Try “arrays” or “async”…" maxlength="80" aria-describedby="input-warning"></label>
+<p id="input-warning" role="alert" hidden></p>
+<nav id="lessons" aria-label="JavaScript lessons"></nav>
+<footer><p>No account. No tracking. Just practice.</p><div class="data-tools"><button id="export" type="button">Export progress</button><label class="file-button">Import<input id="import" type="file" accept=".json,application/json"></label><button id="reset" type="button">Reset</button></div><a href="../">← All portfolio demos</a></footer>
+</aside>
+<main id="workspace" tabindex="-1">
+<section id="dashboard"><div class="welcome"><p class="eyebrow">YOUR NEXT CHAPTER STARTS HERE</p><h2>A space to learn.<br><em>Room to experiment.</em></h2><p>Small challenges, real JavaScript, and the freedom to get it wrong.</p><button id="continue" class="primary" type="button">Start learning <span aria-hidden="true">→</span></button></div><div class="stats" id="stats"></div><div class="section-title"><h3>One path. Plenty of possibilities.</h3><span id="lesson-count"></span></div><div id="modules" class="module-grid"></div><section class="review-card"><h3>Keep it fresh</h3><p id="review-copy"></p><button id="review" type="button">Revisit a challenge →</button></section><p class="demo-note">An independent portfolio learning demo. These original exercises cover core JavaScript and selected advanced topics; this is not the complete freeCodeCamp curriculum and does not issue certifications.</p></section>
+<section id="lesson-view" hidden>
+<div class="lesson-top"><button id="back" type="button">← Overview</button><span id="lesson-number"></span><span class="pill" id="unit-label"></span></div>
+<div class="lesson-heading"><p class="eyebrow">LEARN IT. TRY IT. MAKE IT YOURS.</p><h2 id="title"></h2><p id="description"></p></div>
+<div class="task-card"><span class="task-icon" aria-hidden="true">↳</span><div><h3>Your challenge</h3><p id="task"></p></div></div>
+<div class="workbench">
+<section class="editor-card" aria-label="JavaScript editor"><div class="editor-bar"><span><i></i><i></i><i></i></span><strong id="filename">practice.js</strong><button id="reset-code" type="button">Reset code</button></div><label class="sr-only" for="editor">JavaScript code</label><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="20000" aria-describedby="editor-note"></textarea><div class="editor-bottom"><span id="editor-note">Isolated practice · Ctrl / ⌘ + Enter to run</span><button id="run" class="primary" type="button">Run & check <span aria-hidden="true">▶</span></button></div></section>
+<section class="results-card" aria-label="Code results"><div class="results-heading"><h3>See what happens</h3><span id="run-state">READY</span></div><div id="feedback" role="status">Your results will appear here. Give it a try.</div><ul id="checks"></ul><div class="console-title">CONSOLE OUTPUT</div><pre id="console" aria-label="Console output">console.log() has a home here.</pre></section>
+</div>
+<div class="help-row"><button id="hint" type="button">A little nudge ↗</button><button id="solution" type="button">Show a worked solution</button></div><p id="hint-text" role="status" hidden></p><section id="solution-panel" hidden><h3>One way to solve it</h3><pre><code id="solution-code"></code></pre><p id="explanation"></p><button id="try-solution" type="button">Try this solution in the editor</button></section>
+<div id="completion" class="completion" role="status" hidden></div>
+<div class="lesson-actions"><button id="previous" type="button">← Previous lesson</button><button id="next" class="primary" type="button">Next lesson →</button></div>
+</section>
+<p id="storage-status" role="status"></p>
+</main>
+</div>
+<iframe id="runner" title="Isolated JavaScript practice runner" src="runner.html?v=studio-1" sandbox="allow-scripts" hidden></iframe>
+</body></html>
