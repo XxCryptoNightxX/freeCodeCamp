@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>freeCodeCamp · Learning demo</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header><a href="../">All demos</a><strong>freeCodeCamp <span>learning demo</span></strong><span class="local">Local progress · no account needed</span></header>
+  <div class="layout">
+    <aside>
+      <p class="eyebrow">YOUR LEARNING PATH</p><h1>JavaScript essentials</h1><p class="intro">Three small lessons. A little progress every time.</p>
+      <label for="progress">Course progress <strong id="progress-label">0 of 3</strong></label><progress id="progress" value="0" max="3"></progress>
+      <nav id="lessons" aria-label="Sample lessons"></nav>
+      <p class="demo-note">This sample course runs entirely in your browser. It does not sign in, issue certifications or connect to the full curriculum.</p>
+      <button id="reset" class="secondary" type="button">Reset local progress</button>
+    </aside>
+    <main>
+      <p class="eyebrow" id="lesson-number"></p><h2 id="title"></h2><p id="description"></p>
+      <section class="code-card" aria-label="Code example"><div class="code-caption">JavaScript</div><pre><code id="code"></code></pre></section>
+      <form id="exercise"><fieldset><legend id="question"></legend><div id="answers"></div></fieldset><button type="submit">Check answer</button></form>
+      <p id="feedback" role="status"></p>
+      <div class="lesson-actions"><button id="previous" class="secondary" type="button">Previous lesson</button><button id="next" type="button">Next lesson</button></div>
+      <p id="storage-status" role="status"></p>
+    </main>
+  </div>
+</body>
+</html>
