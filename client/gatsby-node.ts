@@ -90,7 +90,6 @@ exports.onCreateWebpackConfig = ({ stage, actions, plugins }: any) => {
         fs: false,
         path: 'path-browserify',
         assert: 'assert',
-        crypto: 'crypto-browserify',
         util: 'util/util',
         buffer: 'buffer',
         stream: 'stream-browserify',
