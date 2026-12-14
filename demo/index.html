@@ -4,30 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>JavaScript Studio · Learning demo</title>
-<link rel="stylesheet" href="style.css?v=remix-32-v1">
-<script src="curriculum.js?v=remix-32-v1" defer></script>
-<script src="app.js?v=remix-32-v1" defer></script>
+<title>Web Studio · Learning demo</title>
+<link rel="stylesheet" href="style.css?v=web-studio-1">
+<script src="curriculum.js?v=web-studio-1" defer></script>
+<script src="web-lessons.js?v=web-studio-1" defer></script>
+<script src="app.js?v=web-studio-1" defer></script>
 </head>
 <body>
 <a class="skip" href="#workspace">Skip to workspace</a>
-<header><a class="brand" href="../"><span class="brand-icon" aria-hidden="true">{ }</span><span>JavaScript <strong>studio</strong><small>A FREECODECAMP FORK · LOCAL LEARNING DEMO</small></span></a><span class="local"><i></i> Your progress. Your device.</span><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar">Learning path</button></header>
+<header><a class="brand" href="../"><span class="brand-icon" aria-hidden="true">{ }</span><span>Web <strong>studio</strong><small>A FREECODECAMP FORK · LOCAL LEARNING DEMO</small></span></a><span class="local"><i></i> Your progress. Your device.</span><button id="menu" type="button" aria-expanded="false" aria-controls="sidebar">Learning path</button></header>
 <div class="shell">
 <aside id="sidebar">
 <div class="sidebar-top"><p class="eyebrow">BUILT WITH AI. UNDERSTOOD BY YOU.</p><h1>From “it works”<br>to “I get it.”</h1><p>A few small remixes. A lot less mystery.</p><label for="progress">Your tiny wins <strong id="progress-label"></strong></label><progress id="progress" max="1" value="0"></progress></div>
 <div class="view-switch" aria-label="Workspace"><button id="dashboard-button" type="button">Overview</button><button id="playground-button" type="button">Playground ↗</button></div>
 <label class="search-label" for="search">What are you curious about?<input id="search" type="search" placeholder="Try “bug” or “arrays”…" maxlength="80" aria-describedby="input-warning"></label>
 <p id="input-warning" role="alert" hidden></p>
-<nav id="lessons" aria-label="JavaScript lessons"></nav>
+<nav id="lessons" aria-label="Lessons"></nav>
 <footer><p>No account. No tracking. Just practice.</p><div class="data-tools"><button id="export" type="button">Export progress</button><label class="file-button">Import<input id="import" type="file" accept=".json,application/json"></label><button id="reset" type="button">Reset</button></div><a href="../">← All portfolio demos</a></footer>
 </aside>
 <main id="workspace" tabindex="-1">
+<div class="track-switch" aria-label="Choose a language"><button id="track-javascript" type="button" aria-pressed="true">⚡ JavaScript</button><button id="track-html" type="button" aria-pressed="false">🧱 HTML</button><button id="track-css" type="button" aria-pressed="false">🎨 CSS</button></div><p id="track-intro" class="track-intro"></p>
 <section id="dashboard">
-<div class="welcome"><p class="eyebrow">YOU DON'T NEED TO START FROM ZERO.</p><h2>Vibe it.<br><em>Then understand it.</em><span class="hero-spark" aria-hidden="true">✳</span></h2><p>Already making things with AI? Remix a tiny app, see what changed, and get the JavaScript behind it. No blank-page panic.</p><button id="continue" class="primary" type="button">Give me a tiny win →</button><span class="hero-note">A couple of minutes. One “ohhh, that’s how.”</span></div>
+<div class="welcome"><p class="eyebrow">YOU DON'T NEED TO START FROM ZERO.</p><h2>Vibe it.<br><em>Then understand it.</em><span class="hero-spark" aria-hidden="true">✳</span></h2><p>Already making things with AI? Remix a tiny page or app, see what changed, and get the code behind it. No blank-page panic.</p><button id="continue" class="primary" type="button">Give me a tiny win →</button><span class="hero-note">A couple of minutes. One “ohhh, that’s how.”</span></div>
 <div class="how-it-works"><span><b>01</b> Make a guess</span><span><b>02</b> Play with it</span><span><b>03</b> See what clicked</span></div>
 <div class="section-title"><h3>Pick a tiny thing. Make it yours.</h3><span>NO EXPERIENCE REQUIRED</span></div><div id="missions" class="mission-grid"></div><div class="stats" id="stats"></div><div id="earned-badges" aria-label="Your little wins"></div>
 <details id="deep-path" class="deep-path"><summary>Keep playing. Go a little deeper. <span id="lesson-count"></span></summary><p>32 more little features to remix: the same guesses, quick controls, mini apps, and human explanations. Jump into anything that makes you curious.</p><div id="modules" class="module-grid"></div><section class="review-card"><h3>Make it stick</h3><p id="review-copy"></p><button id="review" type="button">Revisit a challenge →</button></section></details>
-<p class="demo-note">An independent freeCodeCamp fork and portfolio demo. Original exercises, saved on your device. Explore core JavaScript and selected advanced topics; this is not the full freeCodeCamp curriculum or a certification.</p></section>
+<p class="demo-note">An independent freeCodeCamp fork and portfolio demo. Original exercises, saved on your device. Explore HTML, CSS, and JavaScript; this is not the full freeCodeCamp curriculum or a certification.</p></section>
 <section id="lesson-view" hidden>
 <div class="lesson-top"><button id="back" type="button">← Overview</button><span id="lesson-number"></span><span class="pill" id="unit-label"></span></div>
 <div class="lesson-heading"><p class="eyebrow" id="lesson-eyebrow">LEARN IT. TRY IT. MAKE IT YOURS.</p><h2 id="title"></h2><p id="description"></p></div>
@@ -40,8 +42,8 @@
 <button id="edit-toggle" class="edit-toggle" type="button" aria-expanded="false" aria-controls="editor-card">Feeling curious? Edit the actual code ↗</button>
 </section>
 <div class="workbench">
-<section id="editor-card" class="editor-card" aria-label="JavaScript editor"><div class="editor-bar"><span><i></i><i></i><i></i></span><strong id="filename">practice.js</strong><button id="reset-code" type="button">Reset code</button></div><label class="sr-only" for="editor">JavaScript code</label><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="20000" aria-describedby="editor-note"></textarea><div class="editor-bottom"><span id="editor-note">Isolated practice · Ctrl / ⌘ + Enter to run</span><button id="run" class="primary" type="button">Run & check <span aria-hidden="true">▶</span></button></div></section>
-<section class="results-card" aria-label="Code results"><div class="results-heading"><h3>See what happens</h3><span id="run-state">READY</span></div><div id="feedback" role="status">Your results will appear here. Give it a try.</div><ul id="checks"></ul><div class="console-title">CONSOLE OUTPUT</div><pre id="console" aria-label="Console output">console.log() has a home here.</pre></section>
+<section id="editor-card" class="editor-card" aria-label="Code editor"><div class="editor-bar"><span><i></i><i></i><i></i></span><strong id="filename">practice.js</strong><button id="reset-code" type="button">Reset code</button></div><label id="editor-label" class="sr-only" for="editor">JavaScript code</label><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="20000" aria-describedby="editor-note"></textarea><div class="editor-bottom"><span id="editor-note">Isolated practice · Ctrl / ⌘ + Enter to run</span><button id="run" class="primary" type="button">Run & check <span aria-hidden="true">▶</span></button></div></section>
+<section class="results-card" aria-label="Code results"><div class="results-heading"><h3>See what happens</h3><span id="run-state">READY</span></div><div id="feedback" role="status">Your results will appear here. Give it a try.</div><ul id="checks"></ul><div id="console-title" class="console-title">CONSOLE OUTPUT</div><pre id="console" aria-label="Console output">console.log() has a home here.</pre></section>
 </div>
 <div class="help-row"><button id="hint" type="button">A little nudge ↗</button><button id="solution" type="button">Show a worked solution</button></div><p id="hint-text" role="status" hidden></p><section id="solution-panel" hidden><h3>One way to solve it</h3><pre><code id="solution-code"></code></pre><p id="explanation"></p><button id="try-solution" type="button">Try this solution in the editor</button></section>
 <div id="completion" class="completion" role="status" hidden></div>
