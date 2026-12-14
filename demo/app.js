@@ -3,6 +3,7 @@
   const curriculum = typeof window === 'undefined' ? require('./curriculum.js') : window.StudioCurriculum;
   const { units, lessons, missions, remixCode } = curriculum;
   const challenges = lessons.concat(missions);
+  const pathFor = id => missions.some(mission => mission.id === id) ? missions : lessons;
   const ids = new Set(challenges.map(lesson => lesson.id).concat('playground'));
   const storageKey = 'fcc-javascript-studio-v2';
   const empty = () => ({ version: 2, completed: [], drafts: {}, attempts: {}, active: 'strings' });
@@ -59,10 +60,11 @@
   }
   function moduleLessons(index) { return lessons.filter(lesson => lesson.unit === index); }
   function sidebar() {
-    const wins = missions.filter(mission => state.completed.includes(mission.id)).length;
-    byId('progress').max = missions.length;
+    const activePath = view === 'lesson' ? pathFor(current?.id) : missions;
+    const wins = activePath.filter(mission => state.completed.includes(mission.id)).length;
+    byId('progress').max = activePath.length;
     byId('progress').value = wins;
-    byId('progress-label').textContent = wins + ' / ' + missions.length;
+    byId('progress-label').textContent = wins + ' / ' + activePath.length;
     byId('dashboard-button').setAttribute('aria-pressed', String(view === 'dashboard'));
     byId('playground-button').setAttribute('aria-pressed', String(current?.id === 'playground' && view === 'lesson'));
     const navigation = byId('lessons'); navigation.replaceChildren();
@@ -81,14 +83,14 @@
       if (view === 'lesson' && current?.id === lesson.id) button.setAttribute('aria-current', 'step');
       const done = state.completed.includes(lesson.id);
       const marker = create('span', 'lesson-marker' + (done ? ' done' : ''), done ? '✓' : lesson.icon || String(number));
-      marker.setAttribute('aria-label', done ? 'Completed' : lesson.remix ? 'Mission ' + number : 'Lesson ' + number);
+      marker.setAttribute('aria-label', done ? 'Completed' : missions.includes(lesson) ? 'Mission ' + number : 'Remix ' + number);
       button.append(marker, create('span', 'lesson-text', lesson.title));
       button.addEventListener('click', () => openLesson(lesson.id));
       return button;
     }
     for (const mission of quickMatches) { navigation.append(linkFor(mission, missions.indexOf(mission) + 1)); count++; }
-    const deeper = create('details', 'sidebar-deeper'); deeper.open = Boolean(query) || (view === 'lesson' && !current?.remix);
-    deeper.append(create('summary', '', 'The full JavaScript path ↗'));
+    const deeper = create('details', 'sidebar-deeper'); deeper.open = Boolean(query) || (view === 'lesson' && lessons.includes(current));
+    deeper.append(create('summary', '', '32 more playful remixes ↗'));
     units.forEach((unit, index) => {
       const matches = moduleLessons(index).filter(lesson => (unit[0] + ' ' + lesson.id + ' ' + lesson.title + ' ' + lesson.concept).toLowerCase().includes(query));
       if (!matches.length) return;
@@ -110,12 +112,12 @@
     const stats = byId('stats'); stats.replaceChildren();
     const won = missions.filter(mission => state.completed.includes(mission.id));
     const deepCompleted = lessons.filter(lesson => state.completed.includes(lesson.id)).length;
-    for (const [value, label] of [[won.length + ' / 6', 'tiny wins unlocked'], [attempts, 'experiments. zero bad grades.'], [deepCompleted + ' / 32', 'deeper lessons explored']]) {
+    for (const [value, label] of [[won.length + ' / 6', 'first tiny wins unlocked'], [attempts, 'experiments. zero bad grades.'], [deepCompleted + ' / 32', 'more remixes explored']]) {
       const stat = create('div', 'stat'); stat.append(create('strong', '', String(value)), create('span', '', label)); stats.append(stat);
     }
     const resume = won.length === missions.length ? 'Play another remix' : won.length ? 'Give me my next tiny win' : 'Give me a tiny win';
     byId('continue').textContent = resume + ' →';
-    byId('lesson-count').textContent = lessons.length + ' hands-on lessons';
+    byId('lesson-count').textContent = lessons.length + ' playable remixes';
     const missionGrid = byId('missions'); missionGrid.replaceChildren();
     missions.forEach((mission, index) => {
       const done = state.completed.includes(mission.id);
@@ -125,12 +127,14 @@
       card.addEventListener('click', () => openLesson(mission.id)); missionGrid.append(card);
     });
     const badges = byId('earned-badges'); badges.replaceChildren();
-    if (won.length) { badges.append(create('span', 'eyebrow', 'LITTLE PROOF THAT THINGS ARE CLICKING')); for (const mission of won) badges.append(create('span', 'earned-badge', mission.icon + ' ' + mission.badge)); }
+    const recentWins = challenges.filter(lesson => state.completed.includes(lesson.id)).slice(-8);
+    if (recentWins.length) { badges.append(create('span', 'eyebrow', 'LITTLE PROOF THAT THINGS ARE CLICKING')); for (const mission of recentWins) badges.append(create('span', 'earned-badge', mission.icon + ' ' + mission.badge)); }
     const grid = byId('modules'); grid.replaceChildren();
     units.forEach((unit, index) => {
       const items = moduleLessons(index), completed = items.filter(lesson => state.completed.includes(lesson.id)).length;
       const card = create('button', 'module-card'); card.type = 'button';
       card.append(create('span', 'module-number', 'CHAPTER ' + String(index + 1).padStart(2, '0')), create('strong', '', unit[0]), create('p', '', unit[1]));
+      card.append(create('span', 'chapter-icons', items.map(lesson => lesson.icon).join(' ')));
       const progress = create('span', 'module-progress'); progress.append(create('span', '', completed + ' / ' + items.length + ' complete'), create('span', '', 'Explore →')); card.append(progress);
       card.addEventListener('click', () => openLesson((items.find(lesson => !state.completed.includes(lesson.id)) || items[0]).id)); grid.append(card);
     });
@@ -186,7 +190,7 @@
     } else {
       const choices = create('div', 'remix-options');
       for (const [value, text] of remix.options) {
-        const button = create('button', '', text); button.type = 'button'; button.setAttribute('aria-pressed', 'false');
+        const button = create('button', '', text); button.type = 'button'; button.setAttribute('aria-pressed', String(remix.kind === 'snippet' && byId('editor').value.trim() === remixCode(current, value).trim()));
         button.addEventListener('click', () => { for (const item of choices.children) item.setAttribute('aria-pressed', String(item === button)); apply(value); }); choices.append(button);
       }
       controls.append(choices);
@@ -203,7 +207,14 @@
     const preview = byId('mini-preview'); preview.replaceChildren(); preview.classList.remove('stale');
     const text = String(raw ?? 'No value yet').slice(0, 800);
     preview.append(create('span', 'preview-caption', 'YOUR MINI APP · JUST PLAYED'));
-    if (current.preview === 'receipt') {
+    if (current.preview === 'widget') {
+      let data; try { data = JSON.parse(text); } catch { data = null; }
+      if (data && typeof data === 'object' && !Array.isArray(data)) {
+        preview.append(create('span', 'preview-emoji', current.icon), create('p', 'widget-title', typeof data.title === 'string' ? data.title.slice(0, 100) : 'Your tiny feature'));
+        if (['string', 'number', 'boolean'].includes(typeof data.metric)) preview.append(create('h3', 'widget-metric', String(data.metric).slice(0, 160)));
+        if (Array.isArray(data.items)) for (const item of data.items.slice(0, 8)) if (['string', 'number', 'boolean'].includes(typeof item)) preview.append(create('div', 'preview-idea', String(item).slice(0, 180)));
+      } else preview.append(create('p', '', 'This version did not produce display data. Try the AI draft or a remix, then play again.'));
+    } else if (current.preview === 'receipt') {
       preview.append(create('span', 'preview-emoji', '🎟️'), create('p', '', current.id === 'remix-bug' ? 'A suspiciously simple checkout' : 'Tiny ticket club'), create('strong', 'preview-total', '$' + text), create('span', 'preview-footnote', 'Pretend checkout. Real JavaScript.'));
     } else if (current.preview === 'gate') {
       const unlocked = text === 'true'; preview.classList.toggle('unlocked', unlocked);
@@ -225,8 +236,8 @@
     byId('title').textContent = current.title;
     byId('description').textContent = current.concept;
     byId('task').textContent = current.task;
-    byId('unit-label').textContent = current.remix ? current.minutes + ' · TINY REMIX' : id === 'playground' ? 'FREE PLAY' : units[current.unit][0];
-    byId('lesson-number').textContent = current.remix ? 'TINY WIN ' + (missions.indexOf(current) + 1) + ' / ' + missions.length : id === 'playground' ? 'NO RULES. JUST CURIOSITY.' : 'LESSON ' + (lessons.indexOf(current) + 1) + ' / ' + lessons.length;
+    byId('unit-label').textContent = current.remix ? current.minutes + ' · ' + (lessons.includes(current) ? units[current.unit][0] : 'TINY REMIX') : 'FREE PLAY';
+    byId('lesson-number').textContent = missions.includes(current) ? 'TINY WIN ' + (missions.indexOf(current) + 1) + ' / ' + missions.length : id === 'playground' ? 'NO RULES. JUST CURIOSITY.' : 'REMIX ' + (lessons.indexOf(current) + 1) + ' / ' + lessons.length;
     byId('filename').textContent = current.mode === 'module' ? 'practice.mjs' : 'practice.js';
     byId('editor').value = state.drafts[id] ?? current.starter;
     byId('lesson-eyebrow').textContent = current.remix ? 'THE AI WROTE IT. NOW MAKE IT CLICK.' : 'LEARN IT. TRY IT. MAKE IT YOURS.';
@@ -240,17 +251,17 @@
     if (current.remix) setupMission();
     byId('run').textContent = id === 'playground' ? 'Run code ▶' : 'Run & check ▶';
     byId('feedback').className = '';
-    byId('feedback').textContent = current.remix ? 'Make a guess. Press play. Then change one thing and see what happens.' : state.completed.includes(id) ? 'Completed before. Run your code again whenever you want to review.' : 'Your results will appear here. Give it a try.';
+    byId('feedback').textContent = current.remix ? current.remix.kind === 'snippet' && byId('editor').value !== current.starter ? 'Your saved code is loaded. Choose AI draft to replay the original, or play your saved version.' : 'Make a guess. Press play. Then change one thing and see what happens.' : state.completed.includes(id) ? 'Completed before. Run your code again whenever you want to review.' : 'Your results will appear here. Give it a try.';
     byId('console').textContent = 'console.log() has a home here.';
     byId('checks').replaceChildren();
     byId('run-state').textContent = 'READY';
     for (const panel of ['hint-text', 'solution-panel', 'completion']) byId(panel).hidden = true;
     byId('solution').hidden = id === 'playground';
     byId('hint').textContent = 'A little nudge ↗';
-    const path = current.remix ? missions : lessons;
+    const path = pathFor(current.id);
     byId('previous').disabled = id === 'playground' || path.indexOf(current) === 0;
     byId('previous').textContent = current.remix ? '← Previous remix' : '← Previous lesson';
-    byId('next').textContent = current.remix ? missions.indexOf(current) === missions.length - 1 ? 'See my tiny wins →' : 'Next tiny win →' : id === 'playground' || lessons.indexOf(current) === lessons.length - 1 ? 'Back to overview →' : 'Next lesson →';
+    byId('next').textContent = id === 'playground' || path.indexOf(current) === path.length - 1 ? 'See my tiny wins →' : missions.includes(current) ? 'Next tiny win →' : 'Next remix →';
     sidebar(); closeMenu(); if (focus) focusWorkspace();
   }
   function runCode() {
@@ -267,7 +278,7 @@
     watchdog = setTimeout(() => {
       if (!run) return;
       stopRun(); runnerReady = false;
-      byId('runner').src = 'runner.html?v=remix-2';
+      byId('runner').src = 'runner.html?v=remix-32-v1';
       byId('feedback').className = 'error';
       byId('feedback').textContent = 'The runner took too long and was restarted. Check for an infinite loop, then try again.';
       byId('run-state').textContent = 'STOPPED'; byId('console').textContent = 'No output.';
@@ -324,10 +335,10 @@
     const tricky = lessons.filter(lesson => !state.completed.includes(lesson.id) && state.attempts[lesson.id]).sort((a, b) => state.attempts[b.id] - state.attempts[a.id])[0];
     openLesson(tricky?.id || state.completed[0] || lessons[0].id);
   });
-  byId('previous').addEventListener('click', () => { const path = current.remix ? missions : lessons; openLesson(path[Math.max(0, path.indexOf(current) - 1)].id); });
-  byId('next').addEventListener('click', () => { const path = current.remix ? missions : lessons; const index = path.indexOf(current); if (index < 0 || index === path.length - 1) dashboard(); else openLesson(path[index + 1].id); });
+  byId('previous').addEventListener('click', () => { const path = pathFor(current.id); openLesson(path[Math.max(0, path.indexOf(current) - 1)].id); });
+  byId('next').addEventListener('click', () => { const path = pathFor(current.id); const index = path.indexOf(current); if (index < 0 || index === path.length - 1) dashboard(); else openLesson(path[index + 1].id); });
   byId('hint').addEventListener('click', () => { const index = Math.min(hintIndex++, current.hints.length - 1); byId('hint-text').hidden = false; byId('hint-text').textContent = 'Hint ' + (index + 1) + ': ' + current.hints[index]; byId('hint').textContent = index < current.hints.length - 1 ? 'Another nudge ↗' : 'Hints are here when you need them'; });
-  byId('solution').addEventListener('click', () => { byId('solution-panel').hidden = !byId('solution-panel').hidden; byId('solution-code').textContent = current.solution; byId('explanation').textContent = current.concept; });
+  byId('solution').addEventListener('click', () => { byId('solution-panel').hidden = !byId('solution-panel').hidden; byId('solution-code').textContent = current.solution; byId('explanation').textContent = current.deepConcept || current.concept; });
   byId('try-solution').addEventListener('click', () => { stopRun(); byId('editor').value = current.solution; keepDraft(); save(); byId('editor-card').hidden = false; byId('edit-toggle').setAttribute('aria-expanded', 'true'); byId('editor').focus(); byId('feedback').textContent = 'Worked solution loaded. Run it, then change a value and see what happens.'; });
   byId('reset-code').addEventListener('click', () => { if (!confirm('Replace this lesson’s draft with its starter code?')) return; stopRun(); byId('editor').value = current.starter; keepDraft(); save(); byId('feedback').textContent = 'Starter code restored. Your completed lessons are unchanged.'; });
   byId('reset').addEventListener('click', () => { if (!confirm('Reset all local lesson progress and saved code drafts? Export first if you want to keep them.')) return; stopRun(); current = null; state = empty(); save(); dashboard(); notify('Progress and drafts reset for this browser.'); });

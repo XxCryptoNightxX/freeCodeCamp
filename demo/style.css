@@ -25,3 +25,5 @@
 .mission-play-area{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:15px;align-items:stretch}.mission-play-area .mini-preview{margin:0 0 15px;display:flex;flex-direction:column;justify-content:center}.mini-preview .preview-win{font-size:12px;color:#476e30;font-weight:700;border-top:1px dashed #bdcfae;padding-top:14px;margin-top:15px}.mini-preview .preview-takeaway{font-size:11px;color:#526944;text-align:left}.mission-play-area .remix-card{align-self:stretch}
 @media(max-width:1100px){.mission-play-area{grid-template-columns:minmax(0,1fr)}.mission-play-area .remix-card{margin-bottom:0}}
 
+
+.chapter-icons{font-size:23px;letter-spacing:8px;line-height:1.8;margin-top:12px}.mini-preview .widget-title{font-size:11px;letter-spacing:1px;text-transform:uppercase}.mini-preview .widget-metric{font-size:25px;line-height:1.4;white-space:pre-wrap}.mini-preview .preview-idea{width:100%;font-size:12px;line-height:1.6}.remix-options button{white-space:normal;text-align:left}.mission-card .mission-cta{line-height:1.6}\n

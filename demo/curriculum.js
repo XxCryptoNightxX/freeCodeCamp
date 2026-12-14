@@ -43,6 +43,287 @@
   add('modules', 7, 'Give your code a home', 'ES modules export values explicitly. import reads those exports into another module. This exercise loads only your local module text.', 'Export a named double(n) function and a default string "JavaScript studio". Write module code directly here.', 'export function double(n) {\n  return n;\n}\nexport default "Studio";', 'export function double(n) {\n  return n * 2;\n}\nexport default "JavaScript studio";', [['Named export', 'module.double(4)', 8], ['Another input', 'module.double(-2)', -4], ['Default export', 'module.default', 'JavaScript studio']], 'Keep export before the function, and use export default for the string.');
   lessons.at(-1).mode = 'module';
   add('capstone', 7, 'Build a tiny task tracker', 'Combine immutable updates, arrays, and functions into a useful little model. Test both normal and missing IDs.', 'Write addTask(tasks, id, title), toggleTask(tasks, id), and completedTitles(tasks). Return new arrays without mutating existing tasks. New tasks start with done: false.', 'function addTask(tasks, id, title) { return tasks; }\nfunction toggleTask(tasks, id) { return tasks; }\nfunction completedTitles(tasks) { return []; }', 'function addTask(tasks, id, title) {\n  return [...tasks, { id, title, done: false }];\n}\nfunction toggleTask(tasks, id) {\n  return tasks.map(task => task.id === id ? { ...task, done: !task.done } : task);\n}\nfunction completedTitles(tasks) {\n  return tasks.filter(task => task.done).map(task => task.title);\n}', [['Add a task', 'addTask([], 1, "Practice")', [{id: 1, title: 'Practice', done: false}]], ['Toggle the matching task', 'toggleTask([{id: 1, title: "Practice", done: false}], 1)[0].done', true], ['Select completed titles', 'completedTitles([{id: 1, title: "Read", done: true}, {id: 2, title: "Build", done: false}])', ['Read']], ['Keep original tasks unchanged', '(() => { const tasks = [{id: 1, title: "Read", done: false}]; toggleTask(tasks, 1); addTask(tasks, 2, "Build"); return [tasks.length, tasks[0].done]; })()', [1, false]], ['Leave unmatched tasks intact', 'toggleTask([{id: 3, title: "Keep", done: true}], 99)', [{id: 3, title: 'Keep', done: true}]]], 'Use spread for addTask, map for toggleTask, and filter followed by map for completedTitles.');
+  // Each deeper topic is a playable feature, not just a new label on a quiz.
+  const remixStories = [];
+  function story(id, title, icon, prompt, intro, task, question, options, answer, why, previewExpression, goodLabel, otherLabel, find, replace, lines, ask) {
+    remixStories.push({ id, title, icon, prompt, intro, task, prediction: [question, options, answer, why], previewExpression, goodLabel, otherLabel, find, replace, lines, ask });
+  }
+  story('strings', 'Give your app a voice', '👋', '“Make the app welcome my visitor.”',
+    'Your app has a name and a greeting. The missing bit is connecting them.',
+    'Play the draft, then try a greeting that actually uses Camper’s name.',
+    'Does this draft greet Camper by name?', ['Yes, names are automatic', 'No, it only says Hello'], 1, 'The learner variable exists, but the draft message never uses it.',
+    '({title:"Your welcome screen",metric:message,items:["Visitor: " + learner]})',
+    'Join in the visitor’s name', 'Print the variable’s label', 'learner}!', '"learner"}!',
+    ['Keep the visitor’s name in a named box.', 'This is the text the app will show. A name does not appear unless you use its value.', 'Send the message to the console.'],
+    'Which values are hard-coded, and which come from the user?');
+  story('numbers', 'Rescue the notebook checkout', '🛍️', '“Calculate my order total.”',
+    'Three notebooks, one delivery fee. A tiny checkout is a calculation you can inspect.',
+    'Get the total to $28: three $8 notebooks plus one $4 delivery fee.',
+    'What does the draft checkout charge?', ['$0', '$28', '$84'], 0, 'The draft sets total to zero instead of calculating anything.',
+    '({title:"Notebook club",metric:"$" + total,items:[quantity + " notebooks × $" + price, "Delivery: $" + delivery]})',
+    'Multiply, then add delivery', 'Charge delivery per notebook', 'price * quantity + delivery', '(price + delivery) * quantity',
+    ['Price of one notebook.', 'Number of notebooks in the order.', 'One delivery fee.', 'This is the amount the checkout will charge.'],
+    'Which fees apply once, and which apply per item?');
+  story('types', 'Sort the app’s mystery boxes', '📦', '“Tell me what kind of data I’m getting.”',
+    'Text that looks like a number is still text. Learn to peek inside the boxes before using them.',
+    'Label the four values correctly: text, number, yes/no, and missing.',
+    'How many labels has this draft filled in?', ['Four', 'Zero'], 1, 'An empty array is an empty list. The draft has not added any labels.',
+    '({title:"Data detective",metric:types.length + " boxes labelled",items:types})',
+    'Inspect each value with typeof', 'Treat the quoted number as numeric', 'typeof "42"', 'typeof 42',
+    ['Start a list for the labels. Empty square brackets mean there is nothing in it yet.'],
+    'Are these values actually numbers, or strings containing digits?');
+  story('booleans', 'Fix the festival guest list', '🎫', '“Only admit adults with tickets.”',
+    'A guest list needs both rules, not just one. Try the awkward cases too.',
+    'Let an adult with a ticket in. Keep underage guests and people without tickets out.',
+    'Would this draft admit a 16-year-old with a ticket?', ['Yes — it admits everybody', 'No — it checks their age'], 0, 'Returning true unconditionally means every guest gets a yes.',
+    '({title:"Festival door",metric:canEnter(21,true) ? "Adult + ticket: IN" : "Adult + ticket: OUT",items:["Age 16 + ticket: " + (canEnter(16,true) ? "IN" : "OUT"),"Adult, no ticket: " + (canEnter(25,false) ? "IN" : "OUT")]})',
+    'Require both rules', 'Accept either rule', 'age >= 18 && hasTicket === true', 'age >= 18 || hasTicket === true',
+    ['Take in the guest’s age and ticket status.', 'The draft says yes without checking either input.', 'Finish this reusable door rule.'],
+    'Does this feature need both conditions, or either condition?');
+  story('conditions', 'Build a tiny score coach', '🏆', '“Show the right message for a score.”',
+    'Your app can cheer, pass, or suggest another try. The order of its questions matters.',
+    'Make 80+ great, 50–79 pass, and anything below 50 retry.',
+    'What does this draft say for a score of 90?', ['great', 'retry'], 1, 'The draft returns retry for every score. It has no decision yet.',
+    '({title:"Score coach",metric:"80 points → " + grade(80),items:[49,50,79,90].map(n => n + " points → " + grade(n))})',
+    'Include the boundary scores', 'Exclude a score of exactly 80', 'score >= 80', 'score > 80',
+    ['Receive a score.', 'Currently every score gets the same answer.', 'Finish the score coach.'],
+    'What happens exactly at the cutoff, not just above it?');
+  story('switch', 'Give the task board a mood', '🚦', '“Show an icon for each task status.”',
+    'A task board is a few statuses turned into friendly signals. Unknown statuses need a fallback.',
+    'Show ✓ for done, → for active, and · for anything else.',
+    'What icon does this draft show for done?', ['✓', '·'], 1, 'Only the default branch exists, so every status gets the dot.',
+    '({title:"Tiny task board",metric:icon("done") + " Finished",items:["Working " + icon("active"),"Mystery status " + icon("other")]})',
+    'Match the known statuses', 'Swap the done and active signals', 'case "done": return "✓";', 'case "done": return "→";',
+    ['Receive a task status.', 'Choose a matching case.', 'The fallback catches every status in this draft.', 'Close the menu of cases.', 'Finish the icon helper.'],
+    'What happens when the server sends an unknown status?');
+  story('for-loops', 'Stack your daily points', '🪙', '“Add every reward from day one through today.”',
+    'A loop repeats a small job. Missing the final step can quietly lose a reward.',
+    'Make day 5 worth 1 + 2 + 3 + 4 + 5 = 15 points. Day 0 earns zero.',
+    'How many points does the draft award for day 5?', ['15', '0'], 1, 'It creates a total but never adds anything to it.',
+    '({title:"Daily reward pile",metric:sumTo(5) + " points",items:[0,1,3].map(n => "Day " + n + ": " + sumTo(n))})',
+    'Include today’s reward', 'Stop just before today', 'i <= n', 'i < n',
+    ['Receive the final day number.', 'Start with no points.', 'A reminder: a loop still needs to be added.', 'Give back the running total.', 'Finish the points helper.'],
+    'Does this loop include the final item?');
+  story('while-loops', 'Count down to launch', '🚀', '“Give my launch screen a countdown.”',
+    'Keep going while there is time left. Each step needs to move toward the finish.',
+    'Show 3, 2, 1 for a three-second countdown. At zero, show an empty list.',
+    'What does the draft put in the countdown?', ['3, 2, 1', 'Nothing yet'], 1, 'The result list starts empty and the draft never fills it.',
+    '({title:"Launch control",metric:countdown(3).join(" … ") || "Waiting for a countdown",items:["From 1: " + countdown(1).join(", "), "From 0: " + countdown(0).length + " steps"]})',
+    'Count down one step at a time', 'Skip every other step', 'n--;', 'n -= 2;',
+    ['Receive the starting number.', 'Prepare a list for the countdown.', 'The repeated job goes here.', 'Return the completed list.', 'Finish the countdown.'],
+    'What changes each time so this loop eventually stops?');
+  story('arrays', 'Double the power-ups', '⚡', '“Give every player twice the energy.”',
+    'One rule can transform every item in a list. You do not need to copy the rule three times.',
+    'Turn energy [1, 2, 3] into [2, 4, 6], including negative and empty inputs.',
+    'Does the draft change the energy values?', ['Yes, it doubles them', 'No, it returns the original list'], 1, 'Returning numbers alone gives the same list back.',
+    '({title:"Power-up station",metric:"Player energy",items:doubleAll([1,2,3]).map((n,i) => "Player " + (i+1) + ": " + n + " ⚡")})',
+    'Double every item', 'Give every item just one extra', 'number * 2', 'number + 1',
+    ['Receive the players’ energy list.', 'The draft sends the same list back without a transformation.', 'Finish the power-up helper.'],
+    'What does this map turn each item into?');
+  story('filter', 'Curate the after-hours list', '🌙', '“Only keep guests aged 18 and over.”',
+    'Filtering chooses who stays on a list. It should not secretly change their ages.',
+    'Keep 18 and 27 from [12, 18, 27, 16]. Check that someone aged exactly 18 gets in.',
+    'Who does the draft keep?', ['Everybody on the list', 'Only adults'], 0, 'It returns the input list without applying a rule.',
+    '({title:"After-hours guest list",metric:adults([12,18,27,16]).length + " guests kept",items:adults([12,18,27,16]).map(age => "Guest aged " + age)})',
+    'Keep ages 18 and up', 'Keep ages above 18 only', 'age >= 18', 'age > 18',
+    ['Receive a list of ages.', 'Currently nobody gets filtered out.', 'Finish the guest-list filter.'],
+    'Which items survive this filter, including the boundary?');
+  story('reduce', 'Bring the snack order together', '🍿', '“Turn all my cart items into one total.”',
+    'Each line in a cart contributes a little money. reduce keeps a running total for you.',
+    'Two $5 snacks and four $3 drinks should total $22. An empty cart should total $0.',
+    'What does the draft charge for the whole snack order?', ['$22', '$0'], 1, 'The draft ignores the items and always returns zero.',
+    '({title:"Movie-night cart",metric:"$" + cartTotal([{price:5,quantity:2},{price:3,quantity:4}]),items:["2 snacks × $5","4 drinks × $3","Empty cart: $" + cartTotal([])]})',
+    'Include each item’s quantity', 'Count only the unit prices', 'item.price * item.quantity', 'item.price',
+    ['Receive the cart lines.', 'The draft’s total ignores everything in the cart.', 'Finish the total calculator.'],
+    'What is the accumulator, and what does each item add to it?');
+  story('destructuring', 'Unpack a player profile', '🎒', '“Pull out the profile bits my screen needs.”',
+    'Destructuring is unpacking by name or position. Rest syntax collects what you did not take out.',
+    'Show Alex in Montreal, the first score 9, and the remaining scores [7, 8].',
+    'Does the word name automatically read person.name?', ['Yes', 'No — we must unpack it'], 1, 'A variable label is not connected to an object until the code connects them.',
+    '({title:"Player card",metric:name + " · " + city,items:["Top score: " + first,"Other scores: " + rest.join(", ")]})',
+    'Unpack matching names and positions', 'Cross-wire the profile fields', 'const { name, city } = person;', 'const { city: name, name: city } = person;',
+    ['A profile is an object with named fields.', 'Scores are a list whose order matters.', 'Unpack the fields by name.', 'The first item is separate; the rest collect into another list.'],
+    'Are these values being unpacked by name or by position?');
+  story('functions', 'Build the tiny tip jar', '☕', '“Add two contributions together.”',
+    'A function is a small tool you can reuse with different inputs. Printing a value and returning it are different jobs.',
+    'Make add work for 3 + 4, negative contributions, and zero.',
+    'What does this draft return for add(3, 4)?', ['7', '0'], 1, 'The draft returns a fixed zero instead of using a and b.',
+    '({title:"Community tip jar",metric:"$" + add(3,4),items:["$3 from one person","$4 from another","Adjustment -5 + 2: " + add(-5,2)]})',
+    'Add the two inputs', 'Join them as text', 'a + b', 'String(a) + b',
+    ['Name the helper and its two inputs.', 'This is the value the caller gets back.', 'Finish the helper.'],
+    'What does this function return, and does it work for a different input?');
+  story('parameters', 'Host a flexible pizza party', '🍕', '“Greet walk-ins and total any number of slices.”',
+    'A default handles a missing name. Rest parameters pack however many numbers arrive into one list.',
+    'Greet a missing name as friend, greet Casey by name, and total 1 + 2 + 3 + 4.',
+    'What does greet() say in this draft?', ['Hi!', 'Hi, friend!'], 0, 'The draft ignores the name and has no default greeting yet.',
+    '({title:"Pizza-party desk",metric:greet(),items:[greet("Casey"),sum(1,2,3,4) + " slices requested","No orders: " + sum()]})',
+    'Use a default and total every slice', 'Forget the default name', 'name = "friend"', 'name = "stranger"',
+    ['The greeting helper can accept a name.', 'The sum helper can accept any number of numbers.'],
+    'What are the defaults, and can this function accept a variable number of inputs?');
+  story('closures', 'Give each player a click counter', '🖱️', '“Remember how many times each player clicks.”',
+    'A closure is a function remembering a little piece of its surroundings. Different players need separate memories.',
+    'Make one counter return 1, 2, 3. A brand-new counter should still start at 1.',
+    'What does the draft return on three clicks?', ['1, 2, 3', '0, 0, 0'], 1, 'Its returned function always gives zero; it remembers no changing count.',
+    '(() => { const c = makeCounter(); return {title:"Click club",metric:[c(),c(),c()].join(" → "),items:["A new player starts at " + makeCounter()()]}; })()',
+    'Remember and increase a private count', 'Return before increasing the count', '++count', 'count++',
+    ['Create a new counter for one player.', 'Return a function that can be called again later.', 'Finish creating this player’s counter.', 'Make one player’s counter.'],
+    'Which variables does this function remember between calls?');
+  story('recursion', 'Open the nesting treasure chests', '🪆', '“Multiply down to the smallest problem.”',
+    'Recursion means solving a smaller version of the same problem. The smallest chest must tell you when to stop.',
+    'Make factorial(5) return 120, while factorial(0) returns 1.',
+    'What does the draft produce for factorial(5)?', ['120', '1'], 1, 'It stops immediately with 1 for every input.',
+    '({title:"Treasure multiplier",metric:factorial(5) + " coins",items:["Smallest chest: " + factorial(0),"Three levels: " + factorial(3)]})',
+    'Multiply by the smaller answer', 'Add the smaller answer instead', 'n * factorial(n - 1)', 'n + factorial(n - 1)',
+    ['Receive the size of this problem.', 'The draft returns the same answer for every size.', 'Finish the recursive helper.'],
+    'What is the base case, and does every recursive call move toward it?');
+  story('objects', 'Count the tiny shop’s stock', '🏪', '“Count everything left on my shelves.”',
+    'Objects pair names with values. For a stock count, you want the quantities, not the product names.',
+    'Three pens and seven books should give ten items. An empty shop should give zero.',
+    'What count does the draft show?', ['10', '0'], 1, 'It never looks at the object’s values.',
+    '({title:"Corner shop",metric:stockCount({pens:3,books:7}) + " items in stock",items:["Pens: 3","Books: 7","Empty shop: " + stockCount({})]})',
+    'Add the stock quantities', 'Add the product names', 'Object.values(stock)', 'Object.keys(stock)',
+    ['Receive an object containing stock quantities.', 'The draft ignores its contents.', 'Finish the stock counter.'],
+    'Do I need the object’s keys, values, or both?');
+  story('optional', 'Welcome the mystery visitor', '👻', '“Don’t crash when a profile is missing.”',
+    'Some visitors have profiles. Some do not. A useful fallback should not erase a value that is present but empty.',
+    'Show Alex when present and Guest when missing. Keep an intentionally empty name empty.',
+    'What does the draft call a visitor named Alex?', ['Alex', 'Guest'], 1, 'The draft always chooses the fallback, even when a name exists.',
+    '({title:"Visitor desk",metric:displayName({profile:{name:"Alex"}}),items:["Missing profile: " + displayName({}),"Null visitor: " + displayName(null),"Empty name: [" + displayName({profile:{name:""}}) + "]"]})',
+    'Fall back only when missing', 'Treat empty text as missing too', '?? "Guest"', '|| "Guest"',
+    ['Receive a visitor, which might even be null.', 'Currently every visitor gets the fallback name.', 'Finish the display-name helper.'],
+    'Am I handling missing values, or accidentally replacing empty values too?');
+  story('classes', 'Build a pair of arcade counters', '🕹️', '“Give every player their own score.”',
+    'A class is a reusable blueprint. Each new player gets an independent object with its own value.',
+    'Make increment return 1, then 2. A different player must still start at zero.',
+    'Does this draft increase the score when increment is called?', ['Yes', 'No'], 1, 'The method only returns the old value. Its name does not make it increment.',
+    '(() => {const a = new Counter(), b = new Counter(); return {title:"Two-player arcade",metric:"Player A: " + a.increment() + " → " + a.increment(),items:["Player B: " + b.value]};})()',
+    'Increase this player’s value', 'Report the value without changing it', 'return ++this.value;', 'return this.value;',
+    ['Start a blueprint called Counter.', 'Each new counter begins with its own value of zero.', 'This action currently reports the value without increasing it.', 'Finish the blueprint.'],
+    'Which values belong to each instance, and which behavior is shared?');
+  story('this', 'Keep the announcer on the right mic', '🎤', '“Let me reuse this person’s introduction.”',
+    'A method can lose its context when you pass it around. bind keeps a particular person attached to it.',
+    'Make introduce() say I am Alex, even if someone tries calling it with a different context.',
+    'What does the draft introduction say?', ['I am Alex', 'Hello'], 1, 'The draft uses a separate fixed greeting instead of the person’s method.',
+    '({title:"Open-mic night",metric:introduce(),items:["Borrowed mic: " + introduce.call({name:"Casey"})]})',
+    'Keep Alex attached to the method', 'Attach Casey instead', '.bind(person)', '.bind({name: "Casey"})',
+    ['Group a person’s data and behavior.', 'This is the person’s name.', 'The method reads the name from its current this.', 'Finish the object.', 'Make a callable introduction.'],
+    'What is this at the moment this function is called?');
+  story('json', 'Send a little data postcard', '💌', '“Read a saved task and mark it done.”',
+    'JSON is text describing data. Parsing reads it into values; it does not execute it as code.',
+    'Read the task title, mark it done, and save a JSON version that keeps both values.',
+    'Has the draft actually read the saved title?', ['Yes', 'No'], 1, 'An empty object is not the parsed contents of the source text.',
+    '({title:"Saved task postcard",metric:data.title ?? "No title read yet",items:["Done: " + String(data.done ?? false),"Saved text: " + encoded]})',
+    'Read, update, and save the task', 'Save an empty postcard', 'JSON.stringify(data)', 'JSON.stringify({})',
+    ['This is text containing a task.', 'Read that text into an object here.', 'Produce text that can be saved again.'],
+    'Which parts are data, and where are parsing and validation happening?');
+  story('sets-maps', 'Clean up the party invites', '🎉', '“Remove duplicate invites and count RSVPs.”',
+    'A Set keeps unique things. A Map remembers a value for each key, like how many times a name appeared.',
+    'Keep one invite per name, then count repeated RSVPs with a Map.',
+    'Does the draft remove a repeated a from [a, b, a]?', ['Yes', 'No'], 1, 'Returning the same list leaves every duplicate in place.',
+    '({title:"Party planning",metric:unique(["Alex","Casey","Alex"]).length + " unique invites",items:unique(["Alex","Casey","Alex"]).concat([...frequencies(["yes","yes","maybe"])].map(([answer,n]) => answer + ": " + n))})',
+    'Deduplicate invites and count replies', 'Leave duplicate invites in place', '[...new Set(items)]', 'items',
+    ['Unique values belong in a Set.', 'Count values by their keys in a Map.'],
+    'Do I need a unique collection, a keyed lookup, or an ordered list?');
+  story('regex', 'Guard the club’s invite codes', '🔎', '“Accept codes like ABC-123, not near misses.”',
+    'A pattern describes a shape of text. Anchors make the whole input match, not just a bit in the middle.',
+    'Accept exactly three uppercase letters, a dash, and three digits.',
+    'Does this draft accept a valid ABC-123?', ['Yes', 'No'], 1, 'The draft rejects every input without looking at its shape.',
+    '({title:"Invite-code scanner",metric:isCode("ABC-123") ? "ABC-123 accepted ✓" : "ABC-123 rejected",items:["abc-123: " + isCode("abc-123"),"xABC-123: " + isCode("xABC-123")]})',
+    'Require uppercase letters', 'Accept lowercase letters instead', '[A-Z]', '[a-z]',
+    ['Receive the code someone typed.', 'Currently every code is rejected.', 'Finish the code checker.'],
+    'Does this pattern match the whole input, including unwanted extra text?');
+  story('dates', 'Build the time-capsule label', '⏳', '“Show the year, wherever my visitor lives.”',
+    'Time zones can change local calendar answers. UTC gives this exercise a consistent reference.',
+    'Read the UTC year from each timestamp. The 2026 capsule should say 2026, not a month number.',
+    'What year does the draft print?', ['2026', '0'], 1, 'Its return value is a fixed zero, not a date calculation.',
+    '({title:"Time capsule",metric:"Made in " + yearOf("2026-01-01T00:00:00Z"),items:["Older capsule: " + yearOf("1999-12-31T23:59:59Z")]})',
+    'Read the UTC year', 'Read the UTC month instead', 'getUTCFullYear()', 'getUTCMonth()',
+    ['Receive a timestamp as text.', 'Read the right part of the date here.', 'Finish the time-capsule label.'],
+    'Which time zone should this date calculation use?');
+  story('promises', 'Deliver the power-up later', '📮', '“Double a reward that arrives asynchronously.”',
+    'A promise is a value on its way. then can transform the answer once it arrives.',
+    'Return a promise that gives 12 for an input of 6, and -6 for -3.',
+    'After waiting, what does this draft return for 6?', ['6', '12'], 0, 'Promise.resolve(n) wraps n, but does not double it.',
+    '({title:"Power-up delivery",metric:(await doubleLater(6)) + " energy delivered",items:["Negative adjustment: " + await doubleLater(-3)]})',
+    'Double the delivered value', 'Add two to it instead', 'value * 2', 'value + 2',
+    ['Receive the reward amount.', 'Return a promise containing the amount.', 'Finish the delivery helper.'],
+    'What value does this promise resolve to after each then?');
+  story('async-await', 'Wait for the snack truck', '🚚', '“Load quantities, then total them.”',
+    'The list is not here yet. Wait for the loader’s answer before treating it like an array.',
+    'Load the local sample [2, 4, 6] and return a total of 12. An empty load should total zero.',
+    'Does this draft wait for the loader before calculating?', ['Yes', 'No — it ignores the loader'], 1, 'It returns zero immediately. The async keyword alone does not call or await the loader.',
+    '({title:"Snack-truck arrival",metric:(await loadTotal(async () => [2,4,6])) + " snacks ready",items:["Empty delivery: " + await loadTotal(async () => [])]})',
+    'Wait, then total the delivery', 'Total an empty list instead', 'const values = await load();', 'const values = [];',
+    ['Receive a function that loads the data.', 'Use the loader’s answer here.', 'Finish the async calculation.'],
+    'Which lines need the answer before they can continue?');
+  story('errors', 'Give broken saves a soft landing', '🛟', '“Read a save file without crashing.”',
+    'Sometimes a file is broken. Handle that case deliberately while still accepting valid data.',
+    'Read valid JSON. Return null for broken text, and preserve a valid zero.',
+    'What does the draft return for valid JSON?', ['The saved data', 'null'], 1, 'It always returns the fallback, even when parsing would succeed.',
+    '({title:"Save-file rescue",metric:JSON.stringify(safeParse(JSON.stringify({ok:true}))),items:["Broken file: " + JSON.stringify(safeParse("oops")),"A saved zero: " + JSON.stringify(safeParse("0"))]})',
+    'Read valid data; use null on errors', 'Use an empty object for errors', 'catch { return null; }', 'catch { return {}; }',
+    ['Receive the text that might contain JSON.', 'The draft returns the fallback without trying to read anything.', 'Finish the safe reader.'],
+    'Which errors are expected, and what should the user see when one happens?');
+  story('event-loop', 'Put the show in the right order', '🎬', '“Tell me when synchronous and promise work happens.”',
+    'The order you read code is not always the order callbacks run. A promise callback waits for the current synchronous work.',
+    'Record start, then end, then promise. The promise callback belongs after the synchronous marker.',
+    'What has the unfinished draft recorded when it finishes?', ['start, end, promise', 'Only start'], 1, 'Its callback is empty, and the synchronous end marker is still missing.',
+    '({title:"Behind the scenes",metric:"The running order",items:result.map((item,i) => (i+1) + ". " + item)})',
+    'Finish sync work before the callback', 'Call the sync marker promise too', 'result.push("end")', 'result.push("promise")',
+    ['Start an empty event log.', 'Record the first synchronous action.', 'Schedule a promise callback.', 'The callback’s action belongs here.', 'Finish scheduling the callback.', 'The last synchronous marker belongs here.', 'Wait for the scheduled promise before inspecting the result.'],
+    'Which work is synchronous, and which work is queued for later?');
+  story('generators', 'Deal cards one at a time', '🃏', '“Give me the next card number when I ask.”',
+    'A generator can hand out a sequence lazily. yield pauses after each item instead of finishing the function.',
+    'Deal 0, 1, 2, 3 for range(4), and nothing for range(0).',
+    'How many cards does this draft deal for range(4)?', ['Four', 'Just one: 0'], 1, 'There is only one yield and no loop to create more items.',
+    '({title:"Card dealer",metric:[...range(4)].length + " cards dealt",items:[...range(4)].map(n => "Card " + n)})',
+    'Deal each card below the limit', 'Deal the limit itself as an extra card', 'i < n', 'i <= n',
+    ['Create a generator, marked by the star.', 'Hand out one value. A loop will make this repeat.', 'Finish the generator.'],
+    'Is this sequence produced all at once or requested one item at a time?');
+  story('immutability', 'Remix a profile, keep the original', '🧬', '“Make a renamed copy without changing the old profile.”',
+    'A safe remix changes a new object. Other screens that still use the old object should not change unexpectedly.',
+    'Return a new profile named Casey, keeping the original Alex profile untouched.',
+    'What name does the draft’s returned profile have?', ['Casey', 'Alex'], 1, 'Returning user gives back the original object without renaming it.',
+    '(() => { const original = {name:"Alex",score:3}; const copy = rename(original,"Casey"); return {title:"Profile remix",metric:"Copy: " + copy.name,items:["Original: " + original.name,"Different objects: " + (copy !== original)]}; })()',
+    'Copy the profile and replace its name', 'Copy it but ignore the new name', '{ ...user, name }', '{ ...user }',
+    ['Receive an existing object and the requested name.', 'The draft returns the same object.', 'Finish the profile helper.'],
+    'Does this operation mutate the original, or return a new value?');
+  story('modules', 'Pack a feature for another app', '🧩', '“Make this helper reusable in another file.”',
+    'A module exposes the pieces another file can import. Named exports and a default export are two different doors.',
+    'Export double(n) and the default studio name. Another file should be able to double 4 to 8.',
+    'What does the draft’s double(4) return?', ['8', '4'], 1, 'It exports the function, but the body still returns n unchanged.',
+    '({title:"Feature package",metric:"double(4) → " + module.double(4),items:["Default label: " + module.default,"double(-2) → " + module.double(-2)]})',
+    'Export a working doubler', 'Export an add-two helper instead', 'n * 2', 'n + 2',
+    ['Make this function a named export.', 'This is what another file gets when it calls the function.', 'Finish the function.', 'The module’s default export is its label.'],
+    'Which values are exported, and how should another file import them?');
+  story('capstone', 'Ship a tiny quest board', '🗺️', '“Add quests, tick them off, and show what’s done.”',
+    'Now combine the pieces: a list, objects, reusable functions, and updates that leave the old board alone.',
+    'Add quests, toggle only the matching one, and list completed titles. Keep existing tasks unchanged.',
+    'Does the draft actually add a new quest?', ['Yes', 'No — it returns the old list'], 1, 'The placeholder helper never puts a new task into the array.',
+    '(() => { let tasks = addTask([],1,"Launch a tiny app"); tasks = addTask(tasks,2,"Celebrate the win"); tasks = toggleTask(tasks,1); return {title:"Your quest board",metric:completedTitles(tasks).length + " quest complete",items:tasks.map(task => (task.done ? "✓ " : "○ ") + task.title)}; })()',
+    'Show completed quests', 'Show incomplete quests as completed', 'task => task.done', 'task => !task.done',
+    ['This helper needs to add a task without changing the old array.', 'This helper needs to toggle only the requested task.', 'This helper needs to pick completed tasks and return their titles.'],
+    'Can you walk me through one task from creation to completion, including the edge cases?');
+  // Keep old IDs, drafts, and completion markers; add the new presentation in place.
+  for (const entry of remixStories) {
+    const lesson = lessons.find(item => item.id === entry.id);
+    if (!lesson) throw new Error('Missing remix lesson: ' + entry.id);
+    lesson.originalTitle = lesson.title;
+    lesson.deepConcept = lesson.concept;
+    if (entry.id === 'destructuring') lesson.starter += '\nconst name = "name";\nconst city = "city";\nconst first = 0;\nconst rest = [];';
+    const other = lesson.solution.replace(entry.find, entry.replace);
+    if (other === lesson.solution) throw new Error('Missing remix variation: ' + entry.id);
+    Object.assign(lesson, {
+      title: entry.title, icon: entry.icon, prompt: entry.prompt, concept: entry.intro, task: 'Play the AI draft. ' + entry.task,
+      badge: entry.title, minutes: entry.id === 'capstone' ? '8–10 MIN' : '3–5 MIN',
+      prediction: entry.prediction, preview: 'widget', previewExpression: entry.previewExpression,
+      lines: entry.lines, takeaway: 'That clicked: ' + entry.intro + ' Next time, ask AI: “' + entry.ask + '”',
+      remix: { kind: 'snippet', label: 'What would you try?', options: [['original','AI draft',lesson.starter],['remix',entry.goodLabel,lesson.solution],['twist',entry.otherLabel,other]] }
+    });
+    if (lesson.id === 'destructuring') lesson.lines = ['The profile contains a name and a city.','Scores are ordered values.','The original draft has not unpacked them yet.','This placeholder is text, not the profile’s actual name.','This placeholder is not the actual city.','The first score has not been read.','The remaining scores have not been collected.'];
+  }
+
+
   const missions = [
     {
       id: 'remix-hello', title: 'Make it say your name', icon: '👋', badge: 'Made it personal', minutes: '2 MIN',
@@ -142,6 +423,7 @@
       return mission.starter.replace(new RegExp('^const ' + remix.variable + ' = .*;$', 'm'), 'const ' + remix.variable + ' = ' + number + ';');
     }
     if (!remix.options.some(option => option[0] === value)) throw new Error('Choose one of the available remixes.');
+    if (remix.kind === 'snippet') return remix.options.find(option => option[0] === value)[2];
     if (remix.kind === 'choices') return mission.starter.replace(/^const category = .*;$/m, 'const category = ' + JSON.stringify(value) + ';');
     if (remix.kind === 'fix') return mission.starter.replace(/^const total = .*;$/m, 'const total = ' + value + ';');
     return mission.starter.replace(/^const label = .*;$/m, 'const label = ' + value + ';');

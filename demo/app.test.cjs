@@ -5,6 +5,29 @@ const fs = require('node:fs');
 const { lessons, missions, remixCode } = require('./curriculum.js');
 const { empty, validateState, suspiciousText } = require('./app.js');
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+async function playVariant(lesson, source) {
+  const expressions = lesson.checks.map(check => check.expression).concat(lesson.previewExpression).map(expression => 'await (' + expression + ')').join(',');
+  const values = lesson.mode === 'module'
+    ? await new AsyncFunction('module', 'return [' + expressions + '];')(await import('data:text/javascript,' + encodeURIComponent(source)))
+    : await new AsyncFunction('console', '"use strict";\n' + source + '\n;return [' + expressions + '];')({log() {}});
+  return { checks: values.slice(0, -1), preview: values.at(-1) };
+}
+for (const lesson of lessons) {
+  test('playable remix has a working preview and meaningful alternatives: ' + lesson.id, async () => {
+    assert.equal(lesson.remix.kind, 'snippet');
+    assert(lesson.prediction[1].length >= 2);
+    assert(lesson.takeaway.includes('ask AI'));
+    for (const choice of ['original', 'remix', 'twist']) {
+      const result = await playVariant(lesson, remixCode(lesson, choice));
+      assert.equal(typeof result.preview.title, 'string');
+      assert(['string', 'number', 'boolean'].includes(typeof result.preview.metric));
+      assert(Array.isArray(result.preview.items));
+      assert(JSON.stringify(result.preview).length < 800, 'Preview must fit the bounded runner channel');
+      if (choice === 'remix') assert.deepEqual(result.checks, lesson.checks.map(check => check.expected));
+      else assert.notDeepEqual(result.checks, lesson.checks.map(check => check.expected), 'The draft and alternate should invite a meaningful change');
+    }
+  });
+}
 for (const lesson of lessons.concat(missions)) {
   test('worked solution passes every check: ' + lesson.id, async () => {
     let values;
