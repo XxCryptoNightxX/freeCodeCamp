@@ -241,7 +241,7 @@
     webReady = false; lastWebRun = null;
     const preview = byId('mini-preview'); preview.replaceChildren(create('span', 'preview-caption', 'YOUR MINI PAGE · PROTECTED PREVIEW'));
     const widths = create('div', 'preview-widths');
-    const frame = create('iframe', 'web-preview-frame'); frame.id = 'web-runner'; frame.title = current.title + ' · ' + current.language.toUpperCase() + ' preview'; frame.setAttribute('sandbox','allow-scripts'); frame.src = 'web-runner.html?v=web-1';
+    const frame = create('iframe', 'web-preview-frame'); frame.id = 'web-runner'; frame.title = current.title + ' · ' + current.language.toUpperCase() + ' preview'; frame.setAttribute('sandbox','allow-scripts'); frame.src = 'web-runner.html?v=web-32';
     for (const [compact, label] of [[false,'Roomy'],[true,'Compact']]) {
       const button = create('button', '', label); button.type = 'button'; button.setAttribute('aria-pressed', String(!compact));
       button.addEventListener('click', () => { frame.classList.toggle('compact', compact); for (const item of widths.children) item.setAttribute('aria-pressed', String(item === button)); }); widths.append(button);
@@ -311,7 +311,7 @@
     watchdog = setTimeout(() => {
       if (!run) return;
       stopRun();
-      if (isWeb()) { webReady = false; byId('web-runner').src = 'web-runner.html?v=web-1'; }
+      if (isWeb()) { webReady = false; byId('web-runner').src = 'web-runner.html?v=web-32'; }
       else { runnerReady = false; byId('runner').src = 'runner.html?v=remix-32-v1'; }
       byId('feedback').className = 'error';
       byId('feedback').textContent = 'The runner took too long and was restarted. Check for an infinite loop, then try again.';

@@ -6,7 +6,7 @@ const {htmlLessons,cssLessons,inspectWebSource} = require('./web-lessons.js');
 const {generate} = require('./build-web-runner.cjs');
 const {empty,validateState} = require('./app.js');
 test('HTML and CSS paths contain complete, unique missions and safe sample versions', () => {
-  assert.equal(htmlLessons.length,12); assert.equal(cssLessons.length,12);
+  assert.equal(htmlLessons.length,32); assert.equal(cssLessons.length,32);
   const ids = new Set();
   for (const lesson of htmlLessons.concat(cssLessons)) {
     assert(!ids.has(lesson.id)); ids.add(lesson.id);
@@ -38,6 +38,6 @@ test('preview authorizes only the exact bridge script and blocks networking', ()
   assert(html.includes('event.source !== parent'));
 });
 test('existing JavaScript progress and new HTML/CSS drafts can round-trip together', () => {
-  const state = empty(); state.completed = ['strings','remix-hello','html-headline','css-color']; state.active = 'css-color'; state.drafts['html-headline'] = '<h1>Hello</h1>'; state.drafts['css-color'] = '.card{color:purple}';
+  const state = empty(); state.completed = ['strings','remix-hello','html-headline','css-color','html-festival-page','css-dashboard']; state.active = 'css-dashboard'; state.drafts['html-headline'] = '<h1>Hello</h1>'; state.drafts['css-color'] = '.card{color:purple}';
   assert.deepEqual(validateState(JSON.parse(JSON.stringify(state))),state);
 });

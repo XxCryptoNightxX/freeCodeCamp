@@ -3,8 +3,8 @@ module.exports = function webBridge(inspectWebSource) {
   let active = null;
   const surface = document.getElementById('surface');
   const learnerStyle = document.getElementById('learner-style');
-  const allowedTags = new Set('H1 H2 H3 H4 H5 H6 P SPAN DIV SECTION ARTICLE MAIN NAV HEADER FOOTER ASIDE FIGURE FIGCAPTION IMG UL OL LI DL DT DD STRONG EM SMALL CODE PRE BLOCKQUOTE HR BR A FORM LABEL INPUT BUTTON TEXTAREA SELECT OPTION DETAILS SUMMARY TABLE CAPTION THEAD TBODY TFOOT TR TH TD TIME PROGRESS METER FIELDSET LEGEND'.split(' '));
-  const allowedAttributes = new Set('id class title alt role for type name value placeholder required disabled min max step checked selected open scope colspan rowspan datetime tabindex href src'.split(' '));
+  const allowedTags = new Set('H1 H2 H3 H4 H5 H6 P SPAN DIV SECTION ARTICLE MAIN NAV HEADER FOOTER ASIDE FIGURE FIGCAPTION IMG UL OL LI DL DT DD STRONG EM SMALL CODE PRE BLOCKQUOTE HR BR A FORM LABEL INPUT BUTTON TEXTAREA SELECT OPTION DATALIST DETAILS SUMMARY TABLE CAPTION THEAD TBODY TFOOT TR TH TD TIME PROGRESS METER FIELDSET LEGEND'.split(' '));
+  const allowedAttributes = new Set('id class title alt role for type name value placeholder required disabled min max step checked selected open scope colspan rowspan datetime tabindex href src rows cols maxlength minlength list'.split(' '));
   const tell = message => parent.postMessage(message, '*');
   document.addEventListener('click', event => { if (event.target.closest('a')) event.preventDefault(); });
   document.addEventListener('submit', event => event.preventDefault());
