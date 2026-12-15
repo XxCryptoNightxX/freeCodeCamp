@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- This opaque-origin sandbox alone may evaluate practice code. Its blob workers
+     inherit this policy, including the network prohibition. The app cannot eval. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Isolated practice runner</title></head><body><script>
+'use strict';
+(() => {
+  let worker, timer, active = null;
+  const tell = message => parent.postMessage(message, '*');
+  function stop() { clearTimeout(timer); if (worker) worker.terminate(); worker = null; active = null; }
+  function execute() {
+    const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+    const stringify = value => {
+      try { const text = typeof value === 'string' ? value : JSON.stringify(value); return String(text).slice(0, 800); }
+      catch { return '[Value cannot be displayed]'; }
+    };
+    self.onmessage = async event => {
+      const { id, code, checks, mode, preview } = event.data;
+      const logs = [];
+      const console = Object.fromEntries(['log', 'info', 'warn', 'error', 'debug', 'table'].map(level => [level, (...args) => {
+        if (logs.length < 30) logs.push(args.slice(0, 6).map(stringify).join(' ').slice(0, 1000));
+      }]));
+      self.console = console;
+      let moduleUrl;
+      try {
+        let values;
+        const expressions = checks.map(check => check.expression).concat(typeof preview === 'string' ? [preview] : []).map(expression => 'await (' + expression + ')').join(',');
+        if (mode === 'module') {
+          moduleUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+          const module = await import(moduleUrl);
+          values = await new AsyncFunction('module', 'console', '"use strict"; return [' + expressions + '];')(module, console);
+        } else {
+          values = await new AsyncFunction('console', '"use strict";\n' + code + '\n;return [' + expressions + '];')(console);
+        }
+        if (!Array.isArray(values) || values.length !== checks.length + (typeof preview === 'string' ? 1 : 0)) throw new Error('Keep the exercise code at the top level; return values from your functions.');
+        const previewValue = typeof preview === 'string' ? stringify(values.pop()) : null;
+        const results = checks.map((check, i) => ({ label: check.label, passed: JSON.stringify(values[i]) === JSON.stringify(check.expected), actual: stringify(values[i]), expected: stringify(check.expected) }));
+        self.postMessage({ id, results, logs, preview: previewValue });
+      } catch (error) { self.postMessage({ id, error: String(error && error.message || error).slice(0, 600), logs }); }
+      finally { if (moduleUrl) URL.revokeObjectURL(moduleUrl); }
+    };
+  }
+  addEventListener('message', event => {
+    if (event.source !== parent || !event.data || typeof event.data !== 'object') return;
+    const data = event.data;
+    if (data.type === 'ping') { tell({ type: 'ready' }); return; }
+    if (data.type === 'stop') { stop(); return; }
+    if (data.type !== 'run' || typeof data.id !== 'string' || typeof data.code !== 'string' || data.code.length > 20000 || !Array.isArray(data.checks) || data.checks.length > 10) return;
+    stop(); active = data.id;
+    const url = URL.createObjectURL(new Blob(['(' + execute.toString() + ')()'], { type: 'text/javascript' }));
+    try { worker = new Worker(url); }
+    catch { stop(); tell({ type: 'result', id: data.id, error: 'This browser could not start the isolated runner. Try an up-to-date browser.' }); return; }
+    finally { URL.revokeObjectURL(url); }
+    timer = setTimeout(() => { const id = active; stop(); tell({ type: 'result', id, error: 'Stopped after 2 seconds. Check for an infinite loop or an unresolved promise.' }); }, 2000);
+    worker.onerror = () => { const id = active; stop(); tell({ type: 'result', id, error: 'The practice worker stopped unexpectedly. Try simplifying your code.' }); };
+    worker.onmessage = event => {
+      if (!event.data || event.data.id !== active) return;
+      const result = event.data;
+      stop();
+      tell({ type: 'result', id: data.id, error: typeof result.error === 'string' ? result.error.slice(0, 600) : null, preview: typeof result.preview === 'string' ? result.preview.slice(0, 800) : null, logs: Array.isArray(result.logs) ? result.logs.slice(0, 30).map(line => String(line).slice(0, 1000)) : [], results: Array.isArray(result.results) ? result.results.slice(0, 10).map(item => ({ label: String(item.label).slice(0, 100), passed: item.passed === true, actual: String(item.actual).slice(0, 800), expected: String(item.expected).slice(0, 800) })) : [] });
+    };
+    worker.postMessage({ id: data.id, code: data.code, checks: data.checks, preview: typeof data.preview === 'string' ? data.preview.slice(0, 1000) : null, mode: data.mode });
+  });
+  tell({ type: 'ready' });
+})();
+</script></body></html>

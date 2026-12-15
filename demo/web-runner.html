@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8yD1bhkIOQowULmrOuuv3EzyjyKPgtQ8XVY+UrYaYU0='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Protected HTML and CSS preview</title><style>html{font-family:system-ui,sans-serif;color:#354b38;background:#f5f1e9}body{margin:0;padding:18px}#surface{min-width:0}h1{font-size:22px;line-height:1.2;margin:12px 0}h2{font-size:19px}p{line-height:1.6}button,input,select,textarea{font:inherit}button,.cta{background:#42694d;color:white;border:0;border-radius:9px;padding:11px 15px;cursor:pointer}input{display:block;max-width:90%;padding:10px;margin:8px 0;border:1px solid #b9c6af;border-radius:7px}label{font-size:13px}a{color:#7254a0;text-decoration:underline}.card{background:white;border:1px solid #dce3d3;padding:16px;border-radius:8px}.tag{font-size:9px;letter-spacing:1.5px;color:#62765a}.tile{background:#eee7fa;border:1px solid #ded2ec;padding:16px;border-radius:10px;min-width:0;overflow-wrap:anywhere}.tiles{width:100%}.poster{display:block;width:100%;height:90px;object-fit:contain;border-radius:12px;background:linear-gradient(140deg,#f5c7ad,#a7b4d4)}li{margin:8px 0}details{background:#eee7fa;padding:16px;border-radius:10px}summary{cursor:pointer;font-weight:600}table{border-collapse:collapse;width:100%;background:white}caption{padding:12px;font-weight:bold}td,th{border:1px solid #dce3d3;padding:10px;text-align:left}.badge{padding:5px 8px;background:#f6dca2;border-radius:20px;font-size:10px}</style><style id="learner-style"></style></head><body><div id="surface"><p>Your mini page is ready. Press Play to render a version.</p></div><script>(function webBridge(inspectWebSource) {
+  let active = null;
+  const surface = document.getElementById('surface');
+  const learnerStyle = document.getElementById('learner-style');
+  const allowedTags = new Set('H1 H2 H3 H4 H5 H6 P SPAN DIV SECTION ARTICLE MAIN NAV HEADER FOOTER ASIDE FIGURE FIGCAPTION IMG UL OL LI DL DT DD STRONG EM SMALL CODE PRE BLOCKQUOTE HR BR A FORM LABEL INPUT BUTTON TEXTAREA SELECT OPTION DATALIST DETAILS SUMMARY TABLE CAPTION THEAD TBODY TFOOT TR TH TD TIME PROGRESS METER FIELDSET LEGEND'.split(' '));
+  const allowedAttributes = new Set('id class title alt role for type name value placeholder required disabled min max step checked selected open scope colspan rowspan datetime tabindex href src rows cols maxlength minlength list'.split(' '));
+  const tell = message => parent.postMessage(message, '*');
+  document.addEventListener('click', event => { if (event.target.closest('a')) event.preventDefault(); });
+  document.addEventListener('submit', event => event.preventDefault());
+  function parseMarkup(markup) {
+    const warning = inspectWebSource(markup, 'html');
+    if (warning) throw new Error(warning);
+    const parsed = new DOMParser().parseFromString(markup, 'text/html');
+    for (const element of parsed.querySelectorAll('*')) {
+      if (['HTML', 'HEAD', 'BODY'].includes(element.tagName)) continue;
+      if (!allowedTags.has(element.tagName)) throw new Error('That element is not supported in this protected preview. Scripts and embedded pages are never rendered.');
+      for (const attribute of [...element.attributes]) {
+        const name = attribute.name.toLowerCase(), value = attribute.value.trim();
+        if ((!allowedAttributes.has(name) && !/^aria-[a-z-]+$/.test(name) && !/^data-[a-z-]+$/.test(name)) || /^on/i.test(name)) throw new Error('That attribute is not allowed in this preview. Event handlers and inline styles were not applied.');
+        if (name === 'href' && !/^#[A-Za-z][\w-]*$/.test(value)) throw new Error('Use an in-page #link here. External links and active URLs are blocked.');
+        if (name === 'src' && (element.tagName !== 'IMG' || !/^data:image\/(png|gif|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value))) throw new Error('Images must use bundled PNG, GIF, JPEG, or WebP data. External images were not requested.');
+      }
+    }
+    return [...parsed.body.childNodes].map(node => document.importNode(node, true));
+  }
+  const printable = value => {
+    try { return (typeof value === 'string' ? value : JSON.stringify(value)).slice(0, 300); }
+    catch { return String(value).slice(0, 300); }
+  };
+  function checkOne(check, code) {
+    try {
+      const element = check.selector ? surface.querySelector(check.selector) : null;
+      let actual;
+      switch (check.op) {
+        case 'count': actual = surface.querySelectorAll(check.selector).length; break;
+        case 'text': actual = element?.textContent.trim().replace(/\s+/g, ' ') ?? null; break;
+        case 'attribute': actual = element?.getAttribute(check.name) ?? null; break;
+        case 'booleanAttribute': actual = Boolean(element?.hasAttribute(check.name)); break;
+        case 'style': case 'notStyle': actual = element ? getComputedStyle(element).getPropertyValue(check.name).trim() : null; break;
+        case 'columns': actual = element ? getComputedStyle(element).gridTemplateColumns.split(/\s+/).length : 0; break;
+        case 'fits': actual = Boolean(element && element.getBoundingClientRect().right <= surface.getBoundingClientRect().right + 1); break;
+        case 'responsiveDirection': actual = element ? getComputedStyle(element).flexDirection : null; break;
+        case 'sourceIncludes': actual = code.includes(check.expected); break;
+        default: throw new Error('Unsupported preview check.');
+      }
+      const expected = check.op === 'responsiveDirection' ? (innerWidth <= check.expected.max ? check.expected.small : check.expected.large) : check.op === 'sourceIncludes' ? true : check.expected;
+      // Browser zoom can quantize a thin outline to device pixels (for example 3px to 2.4px).
+      const roundedOutline = check.op === 'style' && check.name === 'outline-width' && /^\d+(\.\d+)?px$/.test(actual) && Math.abs(parseFloat(actual) - parseFloat(expected)) < 0.8;
+      const passed = check.op === 'notStyle' ? actual !== null && actual !== expected : roundedOutline || JSON.stringify(actual) === JSON.stringify(expected);
+      const label = check.label || (check.op === 'sourceIncludes' ? 'Use ' + check.expected : (check.selector || 'Page') + ' · ' + (check.name || check.op));
+      return {label, passed, actual: printable(actual), expected: printable(expected)};
+    } catch (error) { return {label: check.label || 'Browser check', passed: false, actual: String(error.message).slice(0, 200), expected: printable(check.expected)}; }
+  }
+  function report() {
+    if (!active) return;
+    const results = active.checks.map(check => checkOne(check, active.code));
+    tell({type: 'result', engine: 'web', id: active.id, results, logs: results.map(result => result.label + ': ' + result.actual), warning: null});
+  }
+  addEventListener('resize', () => { if (active) requestAnimationFrame(report); });
+  surface.addEventListener('focusin', () => { if (active) requestAnimationFrame(report); });
+  addEventListener('message', event => {
+    if (event.source !== parent || !event.data || typeof event.data !== 'object') return;
+    const data = event.data;
+    if (data.type === 'ping') { tell({type:'web-ready'}); return; }
+    if (data.type === 'stop') { active = null; return; }
+    if (data.type !== 'render' || typeof data.id !== 'string' || !['html','css'].includes(data.language) || typeof data.code !== 'string' || data.code.length > 20000 || !Array.isArray(data.checks) || data.checks.length > 10) return;
+    try {
+      const warning = inspectWebSource(data.code, data.language);
+      if (warning) throw new Error(warning);
+      const nodes = parseMarkup(data.language === 'html' ? data.code : String(data.context || ''));
+      active = null;
+      surface.replaceChildren(...nodes);
+      learnerStyle.textContent = data.language === 'css' ? data.code : '';
+      active = {id:data.id, checks:data.checks, code:data.code};
+      if (typeof data.focusSelector === 'string') surface.querySelector(data.focusSelector)?.focus();
+      requestAnimationFrame(report);
+    } catch (error) {
+      active = null;
+      tell({type:'result', engine:'web', id:data.id, error:'Preview blocked: ' + String(error.message).slice(0, 350), logs:[], results:[]});
+    }
+  });
+  tell({type:'web-ready'});
+})(function inspectWebSource(code, language) {
+    if (typeof code !== 'string' || code.length > 20000) return 'Keep your remix under 20,000 characters.';
+    if (language === 'html') {
+      if (/<\s*\/?\s*(script|style|iframe|object|embed|base|meta|link|svg|math)\b|\son[a-z]+\s*=|\sstyle\s*=|javascript\s*:|vbscript\s*:/i.test(code)) return 'Scripts, event handlers, embeds, and inline styles are not allowed here. Use the CSS or JavaScript path for code.';
+      const urls = /\s(src|href|action|formaction|srcset|poster)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+      for (const match of code.matchAll(urls)) {
+        const name = match[1].toLowerCase(), value = (match[2] ?? match[3] ?? match[4]).trim();
+        if (name === 'href' && /^#[A-Za-z][\w-]*$/.test(value)) continue;
+        if (name === 'src' && /^data:image\/(png|gif|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(value)) continue;
+        return 'This preview stays offline. Use an in-page #link or the bundled sample image, not a resource URL.';
+      }
+    } else if (language === 'css') {
+      const normalized = code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\\([0-9a-f]{1,6})\s?|\\([^\r\n])/gi, (_, hex, character) => hex ? String.fromCodePoint(Math.min(parseInt(hex,16),0x10ffff)) : character);
+      if (/@import\b|@font-face\b|url\s*\(|image-set\s*\(|expression\s*\(|-moz-binding|behavior\s*:|<\s*\/?\s*(script|style)/i.test(normalized)) return 'External resources and active content are not allowed in CSS remixes. Nothing was applied.';
+    } else return 'Choose HTML or CSS for this preview.';
+    return '';
+  });</script></body></html>
