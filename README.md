@@ -16,6 +16,21 @@ An independent learning demo built around small, hands-on HTML, CSS, and JavaScr
 This is an independent portfolio demo in a freeCodeCamp fork. It is not the full freeCodeCamp curriculum and does not award certifications. No account is required.
 
 The live edition includes the portfolio’s responsive styling and project switcher. These additions are applied by the [portfolio build](https://github.com/XxCryptoNightxX/XxCryptoNightxX/tree/main/demos); a source-only local checkout may look different. The existing setup guide below covers the source application.
+<!-- modernized-screenshots:start -->
+### Modernized demo screenshots
+
+Captured from the live portfolio demo in December 2026 using sample/demo data. Click an image to open the app.
+
+<a href="https://xxcryptonightxx.github.io/XxCryptoNightxX/freecodecamp/"><img src="docs/modernized-demo-desktop.jpg" width="960" alt="Web Studio desktop learning dashboard with language tabs and lesson navigation"></a>
+
+<details>
+<summary>See the mobile layout</summary>
+
+<a href="https://xxcryptonightxx.github.io/XxCryptoNightxX/freecodecamp/"><img src="docs/modernized-demo-mobile.jpg" width="320" alt="Web Studio mobile learning dashboard and CSS mission cards"></a>
+
+</details>
+<!-- modernized-screenshots:end -->
+
 <!-- modernized-demo:end -->
 
 ## Upstream project documentation
