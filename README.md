@@ -1,3 +1,27 @@
+# Web Studio · freeCodeCamp portfolio fork
+
+<!-- modernized-demo:start -->
+## Try the modernized live demo
+
+[**Open Web Studio →**](https://xxcryptonightxx.github.io/XxCryptoNightxX/freecodecamp/) · [All eight demos](https://xxcryptonightxx.github.io/XxCryptoNightxX/) · [Demo source branch](https://github.com/XxCryptoNightxX/freeCodeCamp/tree/security/modernize-2026-12-13)
+
+An independent learning demo built around small, hands-on HTML, CSS, and JavaScript remixes.
+
+- Explore 38 JavaScript remixes, 32 HTML missions, and 32 CSS missions.
+- Make predictions, change code, follow code tours, and inspect protected page previews.
+- Track tiny wins locally, search the learning path, and export or import progress.
+
+**Try it:** Choose HTML, open a small mission, make a prediction, and remix the preview.
+
+This is an independent portfolio demo in a freeCodeCamp fork. It is not the full freeCodeCamp curriculum and does not award certifications. No account is required.
+
+The live edition includes the portfolio’s responsive styling and project switcher. These additions are applied by the [portfolio build](https://github.com/XxCryptoNightxX/XxCryptoNightxX/tree/main/demos); a source-only local checkout may look different. The existing setup guide below covers the source application.
+<!-- modernized-demo:end -->
+
+## Upstream project documentation
+
+The material below is retained from the upstream project. Its platform, services, and certifications are separate from this fork’s browser demo.
+
 ![freeCodeCamp.org Social Banner](https://s3.amazonaws.com/freecodecamp/wide-social-banner.png)
 [![Build Status](https://travis-ci.org/freeCodeCamp/freeCodeCamp.svg?branch=staging)](https://travis-ci.org/freeCodeCamp/freeCodeCamp)
 [![Pull Requests Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat)](http://makeapullrequest.com)
