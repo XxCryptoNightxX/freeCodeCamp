@@ -1,23 +1,28 @@
 import { navigate } from 'gatsby';
-import { call, put, takeEvery, take } from 'redux-saga/effects';
+import { call, put, select, take, takeEvery } from 'redux-saga/effects';
 
-import { deleteAccountError, resetProgressError } from './';
-import { resetUserData, fetchUser, types as appTypes } from '../';
-import { postResetProgress, postDeleteAccount } from '../../utils/ajax';
 import { createFlashMessage } from '../../components/Flash/redux';
+import { FlashMessages } from '../../components/Flash/redux/flash-messages';
+import { postDeleteAccount, postResetProgress } from '../../utils/ajax';
+import { actionTypes as appTypes } from '../action-types';
+import { fetchUser, hardGoTo } from '../actions';
+import { userIdSelector } from '../selectors';
+import { deleteAccountError, resetProgressError } from './actions';
 
-function* deleteAccountSaga() {
+export function* deleteAccountSaga() {
   try {
-    yield call(postDeleteAccount);
+    const userId = yield select(userIdSelector);
+    if (!userId) {
+      throw new Error('Unable to delete account: no user id found');
+    }
+    yield call(postDeleteAccount, userId);
     yield put(
       createFlashMessage({
         type: 'info',
-        message: 'Your account has been successfully deleted'
+        message: FlashMessages.AccountDeleted
       })
     );
-    // remove current user information from application state
-    yield put(resetUserData());
-    yield call(navigate, '/');
+    yield put(hardGoTo('/learn'));
   } catch (e) {
     yield put(deleteAccountError(e));
   }
@@ -29,7 +34,7 @@ function* resetProgressSaga() {
     yield put(
       createFlashMessage({
         type: 'info',
-        message: 'Your progress has been reset'
+        message: FlashMessages.ProgressReset
       })
     );
     // refresh current user data in application state
@@ -37,7 +42,7 @@ function* resetProgressSaga() {
     // wait for the refresh to complete
     yield take(appTypes.fetchUserComplete);
     // the complete action has been called
-    yield call(navigate, '/welcome');
+    yield call(navigate, '/');
   } catch (e) {
     yield put(resetProgressError(e));
   }

@@ -1,55 +1,38 @@
-import { put, select, call, takeEvery } from 'redux-saga/effects';
+import { put, takeEvery } from 'redux-saga/effects';
+import store from 'store';
 
-import {
-  isSignedInSelector,
-  currentChallengeIdSelector,
-  openDonationModal,
-  showDonationSelector,
-  updateComplete,
-  updateFailed,
-  userSelector
-} from '../../../redux';
+import { randomCompliment } from '../../../utils/get-words';
+import { CURRENT_CHALLENGE_KEY } from './action-types';
+import { updateSuccessMessage } from './actions';
 
-import { post } from '../../../utils/ajax';
-
-import { randomCompliment } from '../utils/get-words';
-import { updateSuccessMessage } from './';
-
-function* currentChallengeSaga({ payload }) {
-  const isSignedIn = yield select(isSignedInSelector);
-  const currentChallengeId = yield select(currentChallengeIdSelector);
-  if (isSignedIn && payload !== currentChallengeId) {
-    const update = {
-      endpoint: '/update-my-current-challenge',
-      payload: {
-        currentChallengeId: payload
-      }
-    };
-    try {
-      yield call(post, update.endpoint, update.payload);
-      yield put(updateComplete());
-    } catch {
-      yield put(updateFailed(update));
-    }
-  }
+function* currentChallengeSaga({ payload: id }) {
+  yield store.set(CURRENT_CHALLENGE_KEY, id);
+  //     // Temporarily removed to reduce calls to database
+  //     // will need to re-import things at the top
+  //     // yield call(post, update.endpoint, update.payload);
+  // const isSignedIn = yield select(isSignedInSelector);
+  // if (isSignedIn) {
+  //   const update = {
+  //     endpoint: '/update-my-current-challenge',
+  //     payload: {
+  //       currentChallengeId: id
+  //     }
+  //   };
+  //   try {
+  //     yield put(updateComplete());
+  //   } catch {
+  //     yield put(updateFailed(update));
+  //   }
+  // }
 }
 
 function* updateSuccessMessageSaga() {
   yield put(updateSuccessMessage(randomCompliment()));
 }
 
-function* showDonateModalSaga() {
-  let { isDonating } = yield select(userSelector);
-  let shouldShowDonate = yield select(showDonationSelector);
-  if (!isDonating && shouldShowDonate) {
-    yield put(openDonationModal());
-  }
-}
-
 export function createCurrentChallengeSaga(types) {
   return [
     takeEvery(types.challengeMounted, currentChallengeSaga),
-    takeEvery(types.challengeMounted, updateSuccessMessageSaga),
-    takeEvery(types.challengeMounted, showDonateModalSaga)
+    takeEvery(types.challengeMounted, updateSuccessMessageSaga)
   ];
 }

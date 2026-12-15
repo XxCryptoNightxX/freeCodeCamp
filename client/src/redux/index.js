@@ -1,181 +1,111 @@
-/* global PAYPAL_SUPPORTERS */
-import { createAction, handleActions } from 'redux-actions';
-import { uniqBy } from 'lodash';
+import { uniqBy } from 'lodash-es';
+import { handleActions } from 'redux-actions';
+import store from 'store';
 
-import { createTypes, createAsyncTypes } from '../utils/createTypes';
-import { createFetchUserSaga } from './fetch-user-saga';
-import { createAcceptTermsSaga } from './accept-terms-saga';
+import {
+  actionTypes as challengeTypes,
+  CURRENT_CHALLENGE_KEY
+} from '../templates/Challenges/redux/action-types';
+import { getIsDailyCodingChallenge } from '@freecodecamp/shared/config/challenge-types';
+import { actionTypes, ns as MainApp } from './action-types';
 import { createAppMountSaga } from './app-mount-saga';
-import { createReportUserSaga } from './report-user-saga';
-import { createShowCertSaga } from './show-cert-saga';
-import { createNightModeSaga } from './night-mode-saga';
-
-import hardGoToEpic from './hard-go-to-epic';
+import { createDonationSaga } from './donation-saga';
 import failedUpdatesEpic from './failed-updates-epic';
+import { createFetchUserSaga } from './fetch-user-saga';
+import hardGoToEpic from './hard-go-to-epic';
+import { createReportUserSaga } from './report-user-saga';
+import { createSaveChallengeSaga } from './save-challenge-saga';
+import { savedChallengesSelector } from './selectors';
+import { actionTypes as settingsTypes } from './settings/action-types';
+import { createShowCertSaga } from './show-cert-saga';
 import updateCompleteEpic from './update-complete-epic';
+import { createUserTokenSaga } from './user-token-saga';
+import { createMsUsernameSaga } from './ms-username-saga';
+import { createSurveySaga } from './survey-saga';
+import { createSessionCompletedChallengesSaga } from './session-completed-challenges';
+import { createThemeSaga } from './theme-saga';
 
-import { types as settingsTypes } from './settings';
-
-export const ns = 'app';
-
-export const defaultFetchState = {
+const defaultFetchState = {
   pending: true,
   complete: false,
   errored: false,
   error: null
 };
 
-const initialState = {
-  appUsername: '',
-  completionCount: 0,
+const updateCardDefaultState = {
+  redirecting: false,
+  success: false,
+  error: null
+};
+
+export const defaultDonationFormState = {
+  redirecting: false,
+  processing: false,
+  success: false,
+  // Paid, but we have not been told the subscription is active yet.
+  pending: false,
+  error: '',
+  loading: {
+    stripe: true,
+    paypal: true
+  }
+};
+
+// exported for testing purposes.
+export const initialState = {
+  isRandomCompletionThreshold: false,
+  donatableSectionRecentlyCompleted: null,
+  currentChallengeId: store.get(CURRENT_CHALLENGE_KEY),
+  examInProgress: false,
+  isProcessing: false,
+  theme: 'light',
   showCert: {},
   showCertFetchState: {
     ...defaultFetchState
   },
-  user: {},
+  user: { sessionUser: null, otherUser: null },
   userFetchState: {
     ...defaultFetchState
   },
   userProfileFetchState: {
     ...defaultFetchState
   },
-  sessionMeta: { activeDonations: 0 },
   showDonationModal: false,
-  isOnline: true
+  showSignoutModal: false,
+  isOnline: true,
+  isServerOnline: true,
+  renderStartTime: null,
+  donationFormState: {
+    ...defaultDonationFormState
+  },
+  updateCardState: {
+    ...updateCardDefaultState
+  }
 };
-
-export const types = createTypes(
-  [
-    'appMount',
-    'closeDonationModal',
-    'hardGoTo',
-    'openDonationModal',
-    'onlineStatusChange',
-    'resetUserData',
-    'submitComplete',
-    'updateComplete',
-    'updateFailed',
-    ...createAsyncTypes('fetchUser'),
-    ...createAsyncTypes('fetchProfileForUser'),
-    ...createAsyncTypes('acceptTerms'),
-    ...createAsyncTypes('showCert'),
-    ...createAsyncTypes('reportUser')
-  ],
-  ns
-);
 
 export const epics = [hardGoToEpic, failedUpdatesEpic, updateCompleteEpic];
 
 export const sagas = [
-  ...createAcceptTermsSaga(types),
-  ...createAppMountSaga(types),
-  ...createFetchUserSaga(types),
-  ...createShowCertSaga(types),
-  ...createReportUserSaga(types),
-  ...createNightModeSaga({ ...types, ...settingsTypes })
+  ...createThemeSaga(actionTypes),
+  ...createAppMountSaga(actionTypes),
+  ...createDonationSaga(actionTypes),
+  ...createFetchUserSaga(actionTypes),
+  ...createShowCertSaga(actionTypes),
+  ...createReportUserSaga(actionTypes),
+  ...createUserTokenSaga(actionTypes),
+  ...createSaveChallengeSaga(actionTypes),
+  ...createMsUsernameSaga(actionTypes),
+  ...createSurveySaga(actionTypes),
+  ...createSessionCompletedChallengesSaga(actionTypes)
 ];
-
-export const appMount = createAction(types.appMount);
-
-export const closeDonationModal = createAction(types.closeDonationModal);
-export const openDonationModal = createAction(types.openDonationModal);
-
-export const onlineStatusChange = createAction(types.onlineStatusChange);
-
-// `hardGoTo` is used to hit the API server directly
-// without going through /internal
-// used for things like /signin and /signout
-export const hardGoTo = createAction(types.hardGoTo);
-
-export const submitComplete = createAction(types.submitComplete);
-export const updateComplete = createAction(types.updateComplete);
-export const updateFailed = createAction(types.updateFailed);
-
-export const acceptTerms = createAction(types.acceptTerms);
-export const acceptTermsComplete = createAction(types.acceptTermsComplete);
-export const acceptTermsError = createAction(types.acceptTermsError);
-
-export const fetchUser = createAction(types.fetchUser);
-export const fetchUserComplete = createAction(types.fetchUserComplete);
-export const fetchUserError = createAction(types.fetchUserError);
-
-export const fetchProfileForUser = createAction(types.fetchProfileForUser);
-export const fetchProfileForUserComplete = createAction(
-  types.fetchProfileForUserComplete
-);
-export const fetchProfileForUserError = createAction(
-  types.fetchProfileForUserError
-);
-
-export const reportUser = createAction(types.reportUser);
-export const reportUserComplete = createAction(types.reportUserComplete);
-export const reportUserError = createAction(types.reportUserError);
-
-export const resetUserData = createAction(types.resetUserData);
-
-export const showCert = createAction(types.showCert);
-export const showCertComplete = createAction(types.showCertComplete);
-export const showCertError = createAction(types.showCertError);
-
-export const completedChallengesSelector = state =>
-  userSelector(state).completedChallenges || [];
-export const completionCountSelector = state => state[ns].completionCount;
-export const currentChallengeIdSelector = state =>
-  userSelector(state).currentChallengeId || '';
-
-export const isOnlineSelector = state => state[ns].isOnline;
-export const isSignedInSelector = state => !!state[ns].appUsername;
-export const isDonationModalOpenSelector = state => state[ns].showDonationModal;
-
-export const signInLoadingSelector = state =>
-  userFetchStateSelector(state).pending;
-export const showCertSelector = state => state[ns].showCert;
-export const showCertFetchStateSelector = state => state[ns].showCertFetchState;
-
-export const showDonationSelector = state => {
-  const completedChallenges = completedChallengesSelector(state);
-  const completionCount = completionCountSelector(state);
-  const currentCompletedLength = completedChallenges.length;
-  // the user has not completed 9 challenges in total yet
-  if (currentCompletedLength < 9) {
-    return false;
-  }
-  // this will mean we are on the 10th submission in total for the user
-  if (completedChallenges.length === 9) {
-    return true;
-  }
-  // this will mean we are on the 3rd submission for this browser session
-  if (completionCount === 2) {
-    return true;
-  }
-  return false;
-};
-export const userByNameSelector = username => state => {
-  const { user } = state[ns];
-  return username in user ? user[username] : {};
-};
-export const userFetchStateSelector = state => state[ns].userFetchState;
-export const userProfileFetchStateSelector = state =>
-  state[ns].userProfileFetchState;
-export const usernameSelector = state => state[ns].appUsername;
-export const userSelector = state => {
-  const username = usernameSelector(state);
-
-  return state[ns].user[username] || {};
-};
-
-export const sessionMetaSelector = state => state[ns].sessionMeta;
-export const activeDonationsSelector = state =>
-  Number(sessionMetaSelector(state).activeDonations) +
-  Number(PAYPAL_SUPPORTERS || 0);
 
 function spreadThePayloadOnUser(state, payload) {
   return {
     ...state,
     user: {
       ...state.user,
-      [state.appUsername]: {
-        ...state.user[state.appUsername],
+      sessionUser: {
+        ...state.user.sessionUser,
         ...payload
       }
     }
@@ -184,55 +114,119 @@ function spreadThePayloadOnUser(state, payload) {
 
 export const reducer = handleActions(
   {
-    [types.fetchUser]: state => ({
+    [actionTypes.allowSectionDonationRequests]: (state, { payload }) => {
+      return {
+        ...state,
+        donatableSectionRecentlyCompleted: {
+          block: payload.block,
+          module: payload.module,
+          superBlock: payload.superBlock
+        }
+      };
+    },
+    [actionTypes.setRenderStartTime]: (state, { payload }) => {
+      return {
+        ...state,
+        renderStartTime: payload
+      };
+    },
+    [actionTypes.updateCardError]: (state, { payload }) => ({
       ...state,
-      userFetchState: { ...defaultFetchState }
+      updateCardState: { ...updateCardDefaultState, error: payload }
     }),
-    [types.fetchProfileForUser]: state => ({
+    [actionTypes.updateCardRedirecting]: state => ({
       ...state,
-      userProfileFetchState: { ...defaultFetchState }
+      updateCardState: { ...updateCardDefaultState, redirecting: true }
     }),
-    [types.fetchUserComplete]: (
-      state,
-      { payload: { user, username, sessionMeta } }
-    ) => ({
+    [actionTypes.updateCardComplete]: state => ({
       ...state,
-      user: {
-        ...state.user,
-        [username]: { ...user, sessionUser: true }
-      },
-      appUsername: username,
-      userFetchState: {
-        pending: false,
-        complete: true,
-        errored: false,
-        error: null
-      },
-      sessionMeta: {
-        ...state.sessionMeta,
-        ...sessionMeta
-      }
+      updateCardState: { ...updateCardDefaultState, success: true }
     }),
-    [types.fetchUserError]: (state, { payload }) => ({
+    [actionTypes.updateDonationFormState]: (state, { payload }) => ({
       ...state,
-      userFetchState: {
-        pending: false,
-        complete: false,
-        errored: true,
-        error: payload
-      }
+      donationFormState: { ...state.donationFormState, ...payload }
     }),
-    [types.fetchProfileForUserComplete]: (
-      state,
-      { payload: { user, username } }
-    ) => {
-      const previousUserObject =
-        username in state.user ? state.user[username] : {};
+    [actionTypes.postChargeProcessing]: state => ({
+      ...state,
+      donationFormState: { ...defaultDonationFormState, processing: true }
+    }),
+    // The donation was paid for but is not confirmed yet, so donor status is
+    // deliberately not set here.
+    [actionTypes.postChargePending]: state => ({
+      ...state,
+      donationFormState: { ...defaultDonationFormState, pending: true }
+    }),
+    [actionTypes.postChargeComplete]: state => {
+      const sessionUser = state.user.sessionUser
+        ? { ...state.user.sessionUser, isDonating: true }
+        : null;
       return {
         ...state,
         user: {
           ...state.user,
-          [username]: { ...previousUserObject, ...user }
+          sessionUser
+        },
+        donationFormState: { ...defaultDonationFormState, success: true }
+      };
+    },
+    [actionTypes.postChargeError]: (state, { payload }) => ({
+      ...state,
+      donationFormState: { ...defaultDonationFormState, error: payload }
+    }),
+    [actionTypes.fetchUser]: state => ({
+      ...state,
+      userFetchState: { ...defaultFetchState }
+    }),
+    [actionTypes.fetchProfileForUser]: state => ({
+      ...state,
+      userProfileFetchState: { ...defaultFetchState }
+    }),
+    [actionTypes.fetchUserComplete]: (state, { payload: { user } }) => {
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: user
+        },
+        currentChallengeId:
+          user?.currentChallengeId || store.get(CURRENT_CHALLENGE_KEY),
+        userFetchState: {
+          pending: false,
+          complete: true,
+          errored: false,
+          error: null
+        }
+      };
+    },
+    [actionTypes.fetchUserTimeout]: state => ({
+      ...state,
+      userFetchState: {
+        // Pending because the fetch may still complete. This allows the UI to
+        // render what it can while waiting for the fetch to complete.
+        pending: true,
+        complete: true,
+        errored: false,
+        error: null
+      }
+    }),
+    [actionTypes.fetchUserError]: (state, { payload }) => ({
+      ...state,
+      userFetchState: {
+        pending: false,
+        complete: true,
+        errored: true,
+        error: payload
+      }
+    }),
+    [actionTypes.fetchProfileForUserComplete]: (
+      state,
+      { payload: { user } }
+    ) => {
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          otherUser: user
         },
         userProfileFetchState: {
           ...defaultFetchState,
@@ -241,7 +235,7 @@ export const reducer = handleActions(
         }
       };
     },
-    [types.fetchProfileForUserError]: (state, { payload }) => ({
+    [actionTypes.fetchProfileForUserError]: (state, { payload }) => ({
       ...state,
       userProfileFetchState: {
         pending: false,
@@ -250,29 +244,79 @@ export const reducer = handleActions(
         error: payload
       }
     }),
-    [types.onlineStatusChange]: (state, { payload: isOnline }) => ({
+    [actionTypes.setTheme]: (state, { payload: theme }) => ({
+      ...state,
+      theme
+    }),
+    [actionTypes.onlineStatusChange]: (state, { payload: isOnline }) => ({
       ...state,
       isOnline
     }),
-    [types.closeDonationModal]: state => ({
+    [actionTypes.serverStatusChange]: (state, { payload: isServerOnline }) => ({
+      ...state,
+      isServerOnline
+    }),
+    [actionTypes.closeDonationModal]: state => ({
       ...state,
       showDonationModal: false
     }),
-    [types.openDonationModal]: state => ({
+    [actionTypes.openDonationModal]: state => ({
       ...state,
       showDonationModal: true
     }),
-    [types.resetUserData]: state => ({
+    [actionTypes.preventSectionDonationRequests]: state => ({
       ...state,
-      appUsername: '',
-      user: {}
+      donatableSectionRecentlyCompleted: null
     }),
-    [types.showCert]: state => ({
+    [actionTypes.setIsRandomCompletionThreshold]: (state, { payload }) => ({
+      ...state,
+      isRandomCompletionThreshold: payload
+    }),
+    [actionTypes.removeModuleChallenges]: (
+      state,
+      { payload: { removedChallengeIds } }
+    ) => {
+      const removedSet = new Set(removedChallengeIds);
+      const sessionUser = state.user.sessionUser;
+      if (!sessionUser) return state;
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: {
+            ...sessionUser,
+            completedChallenges: sessionUser.completedChallenges.filter(
+              c => !removedSet.has(c.id)
+            ),
+            savedChallenges: sessionUser.savedChallenges.filter(
+              c => !removedSet.has(c.id)
+            ),
+            partiallyCompletedChallenges:
+              sessionUser.partiallyCompletedChallenges.filter(
+                c => !removedSet.has(c.id)
+              )
+          }
+        }
+      };
+    },
+    [actionTypes.resetUserData]: state => ({
+      ...state,
+      user: { ...state.user, sessionUser: null }
+    }),
+    [actionTypes.openSignoutModal]: state => ({
+      ...state,
+      showSignoutModal: true
+    }),
+    [actionTypes.closeSignoutModal]: state => ({
+      ...state,
+      showSignoutModal: false
+    }),
+    [actionTypes.showCert]: state => ({
       ...state,
       showCert: {},
       showCertFetchState: { ...defaultFetchState }
     }),
-    [types.showCertComplete]: (state, { payload }) => ({
+    [actionTypes.showCertComplete]: (state, { payload }) => ({
       ...state,
       showCert: payload,
       showCertFetchState: {
@@ -281,7 +325,7 @@ export const reducer = handleActions(
         complete: true
       }
     }),
-    [types.showCertError]: (state, { payload }) => ({
+    [actionTypes.showCertError]: (state, { payload }) => ({
       ...state,
       showCert: {},
       showCertFetchState: {
@@ -291,19 +335,162 @@ export const reducer = handleActions(
         error: payload
       }
     }),
-    [types.submitComplete]: (state, { payload: { id } }) => {
-      const { appUsername } = state;
+    [actionTypes.submitComplete]: (state, { payload }) => {
+      const {
+        examResults = null,
+        completedDailyCodingChallenges = [],
+        submittedChallenge,
+        savedChallenges
+      } = payload;
+
+      let submittedchallenges = [
+        { ...submittedChallenge, completedDate: Date.now() }
+      ];
+
+      // if daily coding challenge, only update completedDailyCodingChallenges
+      // Uses the whole completedDailyCodingChallenges array from the API response
+      // Todo: update with submittedChallenge instead
+      if (getIsDailyCodingChallenge(submittedChallenge.challengeType)) {
+        return {
+          ...state,
+          user: {
+            ...state.user,
+            sessionUser: {
+              ...state.user.sessionUser,
+              completedDailyCodingChallenges
+            }
+          }
+        };
+      }
+
+      // if exam not passed, don't update completedChallenges - only update the results
+      if (examResults && !examResults.passed) {
+        return {
+          ...state,
+          user: {
+            ...state.user,
+            sessionUser: {
+              ...state.user.sessionUser,
+              examResults
+            }
+          }
+        };
+      }
+
       return {
         ...state,
-        completionCount: state.completionCount + 1,
         user: {
           ...state.user,
-          [appUsername]: {
-            ...state.user[appUsername],
+          sessionUser: {
+            ...state.user.sessionUser,
             completedChallenges: uniqBy(
-              [...state.user[appUsername].completedChallenges, { id }],
+              [
+                ...submittedchallenges,
+                ...state.user.sessionUser.completedChallenges
+              ],
               'id'
-            )
+            ),
+            savedChallenges:
+              savedChallenges ?? savedChallengesSelector(state[MainApp]),
+            examResults
+          }
+        }
+      };
+    },
+    [actionTypes.setMsUsername]: (state, { payload }) => {
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: {
+            ...state.user.sessionUser,
+            msUsername: payload
+          }
+        }
+      };
+    },
+    [actionTypes.setIsProcessing]: (state, { payload }) => {
+      return {
+        ...state,
+        isProcessing: payload
+      };
+    },
+    [actionTypes.updateUserToken]: (state, { payload }) => {
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: {
+            ...state.user.sessionUser,
+            userToken: payload
+          }
+        }
+      };
+    },
+    [actionTypes.deleteUserTokenComplete]: state => {
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: {
+            ...state.user.sessionUser,
+            userToken: null
+          }
+        }
+      };
+    },
+    [actionTypes.startExam]: state => {
+      return {
+        ...state,
+        examInProgress: true
+      };
+    },
+    [actionTypes.stopExam]: state => {
+      return {
+        ...state,
+        examInProgress: false
+      };
+    },
+    [actionTypes.clearExamResults]: state => {
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: {
+            ...state.user.sessionUser,
+            examResults: null
+          }
+        }
+      };
+    },
+    [actionTypes.submitSurveyComplete]: (
+      state,
+      { payload: { surveyResults } }
+    ) => {
+      const { completedSurveys = [] } = state.user.sessionUser;
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: {
+            ...state.user.sessionUser,
+            completedSurveys: [...completedSurveys, surveyResults]
+          }
+        }
+      };
+    },
+    [challengeTypes.challengeMounted]: (state, { payload }) => ({
+      ...state,
+      currentChallengeId: payload
+    }),
+    [actionTypes.saveChallengeComplete]: (state, { payload }) => {
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          sessionUser: {
+            ...state.user.sessionUser,
+            savedChallenges: payload
           }
         }
       };
@@ -314,8 +501,8 @@ export const reducer = handleActions(
             ...state,
             user: {
               ...state.user,
-              [state.appUsername]: {
-                ...state.user[state.appUsername],
+              sessionUser: {
+                ...state.user.sessionUser,
                 username: payload
               }
             }
@@ -325,10 +512,41 @@ export const reducer = handleActions(
       payload ? spreadThePayloadOnUser(state, payload) : state,
     [settingsTypes.updateMyEmailComplete]: (state, { payload }) =>
       payload ? spreadThePayloadOnUser(state, payload) : state,
-    [settingsTypes.updateUserFlagComplete]: (state, { payload }) =>
+    [settingsTypes.updateMySocialsComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMySoundComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMyKeyboardShortcutsComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMyClassroomModeComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMyHonestyComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMyQuincyEmailComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMySocratesComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMyPortfolioComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.updateMyExperienceComplete]: (state, { payload }) =>
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.resetMyEditorLayoutComplete]: (state, { payload }) =>
       payload ? spreadThePayloadOnUser(state, payload) : state,
     [settingsTypes.verifyCertComplete]: (state, { payload }) =>
-      payload ? spreadThePayloadOnUser(state, payload) : state
+      payload ? spreadThePayloadOnUser(state, payload) : state,
+    [settingsTypes.submitProfileUIComplete]: (state, { payload }) =>
+      payload
+        ? {
+            ...state,
+            user: {
+              ...state.user,
+              sessionUser: {
+                ...state.user.sessionUser,
+                profileUI: { ...payload }
+              }
+            }
+          }
+        : state
   },
   initialState
 );

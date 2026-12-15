@@ -1,0 +1,469 @@
+name: CD - Deploy - Clients
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_language:
+        description: 'Target language (or "all" for all languages)'
+        type: choice
+        options:
+          - all
+          - english
+          - chinese
+          - espanol
+          - chinese-traditional
+          - italian
+          - portuguese
+          - ukrainian
+          - japanese
+          - german
+          - swahili
+          - korean
+          - arabic
+        default: all
+      show_upcoming_changes:
+        description: 'Show upcoming changes (enables upcoming certifications and challenges)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-client-${{ github.ref_name == 'prod-current' && 'prd' || 'stg' }}
+  cancel-in-progress: false
+
+jobs:
+  setup-jobs:
+    name: Setup Jobs
+    runs-on: ubuntu-26.04
+    outputs:
+      site_tld: ${{ steps.setup.outputs.site_tld }} # org, dev
+      tgt_env_short: ${{ steps.setup.outputs.tgt_env_short }} # prd, stg
+      tgt_env_long: ${{ steps.setup.outputs.tgt_env_long }} # production, staging
+      tgt_env_branch: ${{ steps.setup.outputs.tgt_env_branch }} # prod-current, prod-staging
+      show_upcoming_changes: ${{ steps.setup.outputs.show_upcoming_changes }}
+    steps:
+      - name: Setup
+        id: setup
+        env:
+          BRANCH: ${{ github.ref_name }}
+          SHOW_UPCOMING_CHANGES: ${{ inputs.show_upcoming_changes }}
+        run: |
+          echo "Current branch: $BRANCH"
+
+          # Convert boolean input to string 'true' or 'false'
+          if [[ "$SHOW_UPCOMING_CHANGES" == "true" ]]; then
+            echo "show_upcoming_changes=true" >> $GITHUB_OUTPUT
+          else
+            echo "show_upcoming_changes=false" >> $GITHUB_OUTPUT
+          fi
+
+          case "$BRANCH" in
+            "prod-current")
+              echo "site_tld=org" >> $GITHUB_OUTPUT
+              echo "tgt_env_short=prd" >> $GITHUB_OUTPUT
+              echo "tgt_env_long=production" >> $GITHUB_OUTPUT
+              echo "tgt_env_branch=prod-current" >> $GITHUB_OUTPUT
+              ;;
+            *)
+              echo "site_tld=dev" >> $GITHUB_OUTPUT
+              echo "tgt_env_short=stg" >> $GITHUB_OUTPUT
+              echo "tgt_env_long=staging" >> $GITHUB_OUTPUT
+              echo "tgt_env_branch=prod-staging" >> $GITHUB_OUTPUT
+              ;;
+          esac
+
+  client-image:
+    name: Client image - Build & Push
+    needs: setup-jobs
+    uses: ./.github/workflows/docker-docr.yml
+    with:
+      site_tld: ${{ needs.setup-jobs.outputs.site_tld }}
+      app: client
+    secrets:
+      DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+      DOCR_NAME: ${{ secrets.DOCR_NAME }}
+
+  setup-matrix:
+    name: Setup Matrix
+    runs-on: ubuntu-26.04
+    needs: setup-jobs
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Setup Matrix
+        uses: actions/github-script@v9.0.0
+        id: matrix
+        env:
+          TARGET_LANG: ${{ inputs.target_language }}
+        with:
+          script: |
+            // Constants
+            const NODE_VERSION = 26;
+
+            // Input sanitization and validation
+            const rawTargetLang = process.env.TARGET_LANG || 'all';
+            const targetLang = rawTargetLang.trim().toLowerCase();
+            console.log(`Target language: ${targetLang}`);
+
+            // Language mappings (single source of truth)
+            const languageMap = {
+              'english': 'eng',
+              'chinese': 'chn',
+              'espanol': 'esp',
+              'chinese-traditional': 'cnt',
+              'italian': 'ita',
+              'portuguese': 'por',
+              'ukrainian': 'ukr',
+              'japanese': 'jpn',
+              'german': 'ger',
+              'swahili': 'swa',
+              'korean': 'kor',
+              'arabic': 'ara'
+            };
+
+            const allLanguages = Object.keys(languageMap);
+            let matrix;
+
+            if (targetLang === 'all') {
+              console.log('Building matrix for all languages');
+              console.log(`Available languages: ${allLanguages.join(', ')}`);
+
+              // Build include array for all languages
+              const include = allLanguages.map(lang => ({
+                'node-version': NODE_VERSION,
+                'lang-name-full': lang,
+                'lang-name-short': languageMap[lang]
+              }));
+
+              matrix = {
+                include: include
+              };
+
+            } else {
+              console.log(`Building matrix for single language: ${targetLang}`);
+
+              // Validate language selection
+              if (!languageMap[targetLang]) {
+                const errorMsg = `Unknown language '${targetLang}'. Available: ${allLanguages.join(', ')}`;
+                console.error(errorMsg);
+                core.setFailed(errorMsg);
+                return;
+              }
+
+              console.log(`Processing: ${targetLang} -> ${languageMap[targetLang]}`);
+
+              // Create single language matrix
+              matrix = {
+                include: [{
+                  'node-version': NODE_VERSION,
+                  'lang-name-full': targetLang,
+                  'lang-name-short': languageMap[targetLang]
+                }]
+              };
+            }
+
+            // Final validation
+            if (!matrix || !matrix.include || matrix.include.length === 0) {
+              core.setFailed('Generated matrix is empty or invalid');
+              return;
+            }
+
+            console.log('Generated matrix:');
+            console.log(JSON.stringify(matrix, null, 2));
+            console.log(`Matrix will create ${matrix.include.length} job(s)`);
+
+            // Set output for GitHub Actions
+            core.setOutput('matrix', JSON.stringify(matrix));
+
+  client:
+    name: Clients - [${{ needs.setup-jobs.outputs.tgt_env_short }}] [${{ matrix.lang-name-short }}]
+    needs: [setup-jobs, setup-matrix, client-image]
+    if: ${{ !cancelled() && needs.setup-jobs.result == 'success' && needs.setup-matrix.result == 'success' }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.setup-matrix.outputs.matrix) }}
+    permissions:
+      deployments: write
+      contents: read
+    environment:
+      name: ${{ needs.setup-jobs.outputs.tgt_env_short }}-clients
+    env:
+      TS_USERNAME: ${{ secrets.TS_USERNAME }}
+      TS_MACHINE_NAME: ${{ secrets.TS_MACHINE_NAME }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: 'recursive'
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.1
+        id: pnpm-install
+        with:
+          run_install: false
+
+      - name: Language specific ENV - [${{ matrix.lang-name-full }}]
+        run: |
+          if [ "${{ matrix.lang-name-full }}" = "english" ]; then
+            echo "HOME_LOCATION=https://www.freecodecamp.${{ needs.setup-jobs.outputs.site_tld }}" >> $GITHUB_ENV
+            echo "NEWS_LOCATION=https://www.freecodecamp.${{ needs.setup-jobs.outputs.site_tld }}/news" >> $GITHUB_ENV
+          else
+            echo "HOME_LOCATION=https://www.freecodecamp.${{ needs.setup-jobs.outputs.site_tld }}/${{ matrix.lang-name-full }}" >> $GITHUB_ENV
+            echo "NEWS_LOCATION=https://www.freecodecamp.${{ needs.setup-jobs.outputs.site_tld }}/${{ matrix.lang-name-full }}/news" >> $GITHUB_ENV
+          fi
+          echo "CLIENT_LOCALE=${{ matrix.lang-name-full }}" >> $GITHUB_ENV
+          echo "CURRICULUM_LOCALE=${{ matrix.lang-name-full }}" >> $GITHUB_ENV
+
+      - name: Create deployment version
+        id: deployment-version
+        run: |
+          DEPLOYMENT_VERSION=$(git rev-parse --short HEAD)-$(date +%Y%m%d)-$(date +%H%M)
+          echo "DEPLOYMENT_VERSION=$DEPLOYMENT_VERSION" >> $GITHUB_ENV
+          echo "DEPLOYMENT_VERSION=$DEPLOYMENT_VERSION" >> $GITHUB_OUTPUT
+
+      - name: Install and Build
+        env:
+          API_LOCATION: 'https://api.freecodecamp.${{ needs.setup-jobs.outputs.site_tld }}'
+          ALGOLIA_API_KEY: ${{ secrets.ALGOLIA_API_KEY }}
+          ALGOLIA_APP_ID: ${{ secrets.ALGOLIA_APP_ID }}
+          GROWTHBOOK_URI: ${{ secrets.GROWTHBOOK_URI }}
+          FORUM_LOCATION: 'https://forum.freecodecamp.org'
+          PATREON_CLIENT_ID: ${{ secrets.PATREON_CLIENT_ID }}
+          PAYPAL_CLIENT_ID: ${{ secrets.PAYPAL_CLIENT_ID }}
+          STRIPE_PUBLIC_KEY: ${{ secrets.STRIPE_PUBLIC_KEY }}
+          SHOW_UPCOMING_CHANGES: ${{ needs.setup-jobs.outputs.show_upcoming_changes }}
+          FREECODECAMP_NODE_ENV: production
+          # The below is used in ecosystem.config.js file for the API -- to be removed later
+          DEPLOYMENT_ENV: ${{ needs.setup-jobs.outputs.tgt_env_long }}
+          # The above is used in ecosystem.config.js file for the API -- to be removed later
+        run: |
+          pnpm install
+          pnpm run build
+
+      - name: Free up space
+        run: pnpm run clean:packages
+
+      - name: Tar Files
+        run: tar -czf client-${{ matrix.lang-name-short }}.tar client/public
+
+      - name: Setup and connect to Tailscale network
+        uses: tailscale/github-action@v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          hostname: gha-${{needs.setup-jobs.outputs.tgt_env_short}}-clients-ci-${{ github.run_id }}
+          tags: tag:ci
+          version: latest
+
+      - name: Wait for Tailscale Network Readiness
+        run: |
+          echo "Waiting for Tailscale network to be ready..."
+          max_wait=60
+          elapsed=0
+
+          while [ $elapsed -lt $max_wait ]; do
+            if tailscale status --json | jq -e '.BackendState == "Running"' > /dev/null 2>&1; then
+              echo "Tailscale network is ready"
+              break
+            fi
+            sleep 2
+            elapsed=$((elapsed + 2))
+          done
+
+          if [ $elapsed -ge $max_wait ]; then
+            echo "Tailscale network not ready after ${max_wait}s"
+            exit 1
+          fi
+
+      - name: Configure SSH & Check Connection
+        run: |
+          mkdir -p ~/.ssh
+          echo "Host *
+            UserKnownHostsFile=/dev/null
+            StrictHostKeyChecking no" > ~/.ssh/config
+          chmod 644 ~/.ssh/config
+
+          scrub_ips() {
+            sed -E 's/100(\.[0-9]{1,3}){3}/100.x.x.x/g'
+          }
+
+          validate_connection() {
+            local machine_name=$1
+            local max_retries=3
+            local retry_delay=5
+            local ping_output ssh_output
+            
+            for attempt in $(seq 1 $max_retries); do
+              echo "Connection attempt $attempt/$max_retries to $machine_name"
+              
+              if ! ping_output=$(tailscale ping -c 1 --until-direct=false --timeout=5s "$machine_name" 2>&1); then
+                ping_output=$(printf '%s' "$ping_output" | scrub_ips)
+                echo "No Tailscale data path to $machine_name: $ping_output"
+                if [ $attempt -eq $max_retries ]; then
+                  return 1
+                fi
+                sleep $retry_delay
+                continue
+              fi
+              
+              MACHINE_IP=$(tailscale ip -4 $machine_name)
+              if ssh_output=$(ssh -o ConnectTimeout=10 -o BatchMode=yes $TS_USERNAME@$MACHINE_IP "echo 'Connection test'; uptime" 2>&1); then
+                echo "Successfully validated connection to $machine_name"
+                return 0
+              fi
+              
+              ssh_output=$(printf '%s' "$ssh_output" | scrub_ips)
+              echo "SSH validation failed for $machine_name: $ssh_output"
+              if [ $attempt -lt $max_retries ]; then
+                sleep $retry_delay
+              fi
+            done
+            
+            echo "Failed to establish connection to $machine_name after $max_retries attempts"
+            return 1
+          }
+
+          if [[ -z "$TS_MACHINE_NAME" ]]; then
+            echo "::error::TS_MACHINE_NAME is not set"
+            exit 1
+          fi
+          if ! validate_connection "$TS_MACHINE_NAME"; then
+            echo "::error::No connection to TS_MACHINE_NAME"
+            exit 1
+          fi
+
+      - name: Upload the release to R2
+        id: r2
+        timeout-minutes: 10
+        env:
+          RCLONE_CONFIG_R2_TYPE: s3
+          RCLONE_CONFIG_R2_PROVIDER: Cloudflare
+          RCLONE_CONFIG_R2_ENDPOINT: ${{ secrets.CLIENT_R2_ENDPOINT }}
+          RCLONE_CONFIG_R2_ACCESS_KEY_ID: ${{ secrets.CLIENT_R2_ACCESS_KEY_ID }}
+          RCLONE_CONFIG_R2_SECRET_ACCESS_KEY: ${{ secrets.CLIENT_R2_SECRET_ACCESS_KEY }}
+          BUCKET: ${{ vars.CLIENT_R2_BUCKET }}
+          TGT_ENV_SHORT: ${{ needs.setup-jobs.outputs.tgt_env_short }}
+          LANG_SHORT: ${{ matrix.lang-name-short }}
+        run: |
+          if [[ -z "$BUCKET" ]]; then
+            echo "::error::CLIENT_R2_BUCKET is not set for this environment"
+            exit 1
+          fi
+          RELEASE="$TGT_ENV_SHORT-release-${{ github.run_id }}-${{ github.run_attempt }}"
+          ARCHIVE="$RELEASE.tar.gz"
+          SHA256="$(sha256sum "client-$LANG_SHORT.tar" | cut -d ' ' -f 1)"
+          SUMS="$RUNNER_TEMP/r2"
+          mkdir -p "$SUMS"
+          echo "$SHA256  $ARCHIVE" > "$SUMS/$ARCHIVE.sha256"
+          RCLONE=(docker run --rm
+            -e RCLONE_CONFIG_R2_TYPE -e RCLONE_CONFIG_R2_PROVIDER
+            -e RCLONE_CONFIG_R2_ENDPOINT -e RCLONE_CONFIG_R2_ACCESS_KEY_ID
+            -e RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+            -v "$PWD:/workspace:ro" -v "$SUMS:/sums:ro"
+            rclone/rclone:1.76.0@sha256:7cbeec24a44f206067597c0368be4de90ae19a64d5113c7d1938bd737a81e466
+            copyto --immutable --s3-no-check-bucket)
+          "${RCLONE[@]}" "/workspace/client-$LANG_SHORT.tar" "r2:$BUCKET/$LANG_SHORT/$ARCHIVE"
+          "${RCLONE[@]}" "/sums/$ARCHIVE.sha256" "r2:$BUCKET/$LANG_SHORT/$ARCHIVE.sha256"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          {
+            echo "### R2 release ($LANG_SHORT)"
+            echo "- object: \`$BUCKET/$LANG_SHORT/$ARCHIVE\`"
+            echo "- sha256: \`$SHA256\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Refuse the housekeeping window
+        run: |
+          day=$(date -u +%u)
+          hour=$(date -u +%H)
+          if [[ "$day" == 3 || "$day" == 6 ]] && (( 10#$hour < 6 )); then
+            echo "::error::Wed and Sat 00:00-06:00 UTC is the housekeeping window. R2 has this release. Run the workflow again after 06:00 UTC to deploy the stack."
+            exit 1
+          fi
+
+      - name: Deploy the client stack
+        timeout-minutes: 30
+        env:
+          CLIENT_R2_ENDPOINT: ${{ secrets.CLIENT_R2_ENDPOINT }}
+          CLIENT_R2_READ_ACCESS_KEY_ID: ${{ secrets.CLIENT_R2_READ_ACCESS_KEY_ID }}
+          CLIENT_R2_READ_SECRET_ACCESS_KEY: ${{ secrets.CLIENT_R2_READ_SECRET_ACCESS_KEY }}
+          STACK_NAME: ${{ needs.setup-jobs.outputs.tgt_env_short }}-client-${{ matrix.lang-name-short }}
+          CLIENT_ENV: ${{ needs.setup-jobs.outputs.tgt_env_short }}
+          CLIENT_LANG: ${{ matrix.lang-name-short }}
+          CLIENT_RELEASE: ${{ steps.r2.outputs.release }}
+          CLIENT_RELEASE_SHA256: ${{ steps.r2.outputs.sha256 }}
+          CLIENT_BUCKET: ${{ vars.CLIENT_R2_BUCKET }}
+          DOCKER_REGISTRY: registry.digitalocean.com/${{ secrets.DOCR_NAME }}
+          DEPLOYMENT_TLD: ${{ needs.setup-jobs.outputs.site_tld }}
+          DEPLOYMENT_VERSION: ${{ needs.client-image.outputs.tagname }}
+          IMAGE_RESULT: ${{ needs.client-image.result }}
+        run: |
+          if [[ "$IMAGE_RESULT" != success ]]; then
+            echo "::error::The client image job ended '$IMAGE_RESULT', so its tag may not be in the registry. Fix the image job, then run the workflow again."
+            exit 1
+          fi
+          VARS=(CLIENT_R2_ENDPOINT CLIENT_R2_READ_ACCESS_KEY_ID CLIENT_R2_READ_SECRET_ACCESS_KEY STACK_NAME
+            CLIENT_ENV CLIENT_LANG CLIENT_RELEASE CLIENT_RELEASE_SHA256 CLIENT_BUCKET DOCKER_REGISTRY
+            DEPLOYMENT_TLD DEPLOYMENT_VERSION)
+          for v in "${VARS[@]}"; do
+            if [[ -z "${!v}" ]]; then
+              echo "::error::$v is empty"
+              exit 1
+            fi
+          done
+          if [[ -z "$TS_MACHINE_NAME" ]]; then
+            echo "::error::TS_MACHINE_NAME is not set"
+            exit 1
+          fi
+          MACHINE_IP=$(tailscale ip -4 "$TS_MACHINE_NAME")
+          if ! {
+            for v in "${VARS[@]}"; do
+              printf 'export %s=%q\n' "$v" "${!v}"
+            done
+            cat <<'REMOTE'
+          set -euo pipefail
+          cd "$HOME/docker-swarm-config/stacks/client"
+          export CLIENT_R2_ACCESS_KEY_ID="$CLIENT_R2_READ_ACCESS_KEY_ID"
+          export CLIENT_R2_SECRET_ACCESS_KEY="$CLIENT_R2_READ_SECRET_ACCESS_KEY"
+          CLIENT_PORT=$(python3 -c 'import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))["vultr_maps_web_ports"][sys.argv[2]])' \
+            "$HOME/infra/ansible/vars/vultr-maps.yml" "$CLIENT_LANG")
+          export CLIENT_PORT
+          echo "$STACK_NAME: release $CLIENT_RELEASE, image $DEPLOYMENT_VERSION, port $CLIENT_PORT"
+          declare -A before=()
+          for svc in $(docker stack services --format '{{.Name}}' "$STACK_NAME"); do
+            before[$svc]=$(docker service inspect --format '{{.Version.Index}}' "$svc")
+          done
+          docker stack deploy -c stack-client.yml --prune --with-registry-auth --detach=false "$STACK_NAME"
+          services=$(docker stack services --format '{{.Name}}' "$STACK_NAME")
+          if [[ -z "$services" ]]; then
+            echo "ERROR: no services in $STACK_NAME after the deploy" >&2
+            exit 1
+          fi
+          bad=0
+          for svc in $services; do
+            after=$(docker service inspect --format '{{.Version.Index}}' "$svc")
+            state=$(docker service inspect --format '{{if .UpdateStatus}}{{.UpdateStatus.State}}{{end}}' "$svc")
+            if [[ "${before[$svc]:-}" == "$after" ]]; then
+              echo "$svc: not changed by this deploy"
+              continue
+            fi
+            echo "$svc: update state ${state:-none}"
+            case "$state" in
+              rollback_*|paused)
+                echo "ERROR: $svc ended in update state $state" >&2
+                bad=1
+                ;;
+            esac
+          done
+          exit "$bad"
+          REMOTE
+          } | ssh "$TS_USERNAME@$MACHINE_IP" bash -s; then
+            echo "::error::Stack deploy failed on TS_MACHINE_NAME"
+            exit 1
+          fi

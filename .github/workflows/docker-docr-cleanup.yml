@@ -1,0 +1,51 @@
+name: CD - Docker - DOCR Cleanup Container Images
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '5 0 * * 3,6'
+
+jobs:
+  remove:
+    name: Delete Old Images
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        repos:
+          - learn-api
+          - learn-client
+        variants:
+          - dev
+          - org
+
+    steps:
+      - name: Install doctl
+        uses: digitalocean/action-doctl@v2.5.2
+        with:
+          token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+      - name: Log in to DigitalOcean Container Registry with short-lived credentials
+        run: doctl registry login --expiry-seconds 1200
+
+      - name: Check the repository exists
+        id: repo
+        env:
+          REPOSITORY: ${{ matrix.variants }}/${{ matrix.repos }}
+        run: |
+          if tags=$(doctl registry repository list-tags "$REPOSITORY" --output json); then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          elif jq -e 'any(.errors[]?; .status == 404)' <<<"$tags" >/dev/null 2>&1; then
+            echo "::notice::No repository $REPOSITORY in DOCR, cleanup skipped"
+          else
+            echo "::error::Could not list the tags of $REPOSITORY"
+            exit 1
+          fi
+
+      - name: Delete Images
+        if: steps.repo.outputs.found == 'true'
+        uses: raisedadead/action-docr-cleanup@v1.1.1
+        with:
+          repository_name: '${{ matrix.variants }}/${{ matrix.repos }}'
+          days: '7'
+          keep_last: '3'
+
