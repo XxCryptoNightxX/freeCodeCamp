@@ -63,10 +63,18 @@
     byId('run').disabled = false;
     byId('mission-run').disabled = false;
   }
-  function moduleLessons(index) { return lessons.filter(lesson => lesson.unit === index); }
+  const groupedLessons = units.map((_, index) => lessons.filter(lesson => lesson.unit === index));
+  const searchText = new Map(challenges.map(lesson => {
+    const title = lessons.includes(lesson) ? units[lesson.unit][0] + ' ' : '';
+    return [lesson, (title
+      ? title + lesson.id + ' ' + lesson.title + ' ' + lesson.concept
+      : lesson.title + ' ' + lesson.concept + ' ' + lesson.id).toLowerCase()];
+  }));
+  function moduleLessons(index) { return groupedLessons[index]; }
   function sidebar() {
     const activePath = view === 'lesson' ? pathFor(current?.id) : trackMissions();
-    const wins = activePath.filter(mission => state.completed.includes(mission.id)).length;
+    const completed = new Set(state.completed);
+    const wins = activePath.filter(mission => completed.has(mission.id)).length;
     byId('progress').max = activePath.length;
     byId('progress').value = wins;
     byId('progress-label').textContent = wins + ' / ' + activePath.length;
@@ -83,12 +91,12 @@
     const query = unsafe ? '' : search.value.trim().toLowerCase();
     let count = 0;
     const trackItems = trackMissions();
-    const quickMatches = trackItems.filter(mission => (mission.title + ' ' + mission.concept + ' ' + mission.id).toLowerCase().includes(query));
+    const quickMatches = trackItems.filter(mission => searchText.get(mission).includes(query));
     if (quickMatches.length) navigation.append(create('h2', 'unit-heading', selectedTrack === 'javascript' ? 'YOUR FIRST SIX TINY WINS' : selectedTrack.toUpperCase() + ' · YOUR NEXT TINY WINS'));
     function linkFor(lesson, number) {
       const button = create('button', 'lesson-link'); button.type = 'button';
       if (view === 'lesson' && current?.id === lesson.id) button.setAttribute('aria-current', 'step');
-      const done = state.completed.includes(lesson.id);
+      const done = completed.has(lesson.id);
       const marker = create('span', 'lesson-marker' + (done ? ' done' : ''), done ? '✓' : lesson.icon || String(number));
       marker.setAttribute('aria-label', done ? 'Completed' : lesson.language ? lesson.language.toUpperCase() + ' remix ' + number : missions.includes(lesson) ? 'Mission ' + number : 'Remix ' + number);
       button.append(marker, create('span', 'lesson-text', lesson.title));
@@ -99,7 +107,7 @@
     const deeper = create('details', 'sidebar-deeper'); deeper.open = Boolean(query) || (view === 'lesson' && lessons.includes(current));
     deeper.append(create('summary', '', '32 more playful remixes ↗'));
     if (selectedTrack === 'javascript') units.forEach((unit, index) => {
-      const matches = moduleLessons(index).filter(lesson => (unit[0] + ' ' + lesson.id + ' ' + lesson.title + ' ' + lesson.concept).toLowerCase().includes(query));
+      const matches = moduleLessons(index).filter(lesson => searchText.get(lesson).includes(query));
       if (!matches.length) return;
       deeper.append(create('h2', 'unit-heading', unit[0]));
       for (const lesson of matches) {
